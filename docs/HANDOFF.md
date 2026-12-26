@@ -92,3 +92,11 @@ node tools/publish-app.mjs kr-severance-calc --publish --queue
 
 - Beta 期僅提供 `ko` + `en` 兩語系 UI；轉正式版移除 `Beta` 前須補齊 18 語系介面並通過 `PERSONA-QA.md` 黑盒 5 角色驗貨。
 - 待 `2026-12-26T04:30:53.566Z` 冷卻結束後，執行上方「一鍵補推與發布指令」。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T08:47:30.585Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/kr-severance-calc（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/kr-severance-calc/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs kr-severance-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
