@@ -1,0 +1,1720 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Korea Severance & Weekly Holiday Pay Calculator (퇴직금·주휴수당 검산기) — offline calculator for Korean statutory severance pay and 15h+ weekly holiday allowance.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Korea Severance & Weekly Holiday Pay">
+  <meta property="og:description" content="Offline calculator for South Korea statutory severance pay (퇴직금) and part-time weekly holiday allowance (주휴수당).">
+  <title>Korea Severance &amp; Holiday Pay</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #243028;
+  --muted: #59655d;
+  --accent: #2d5444;
+  --accent-ink: #ffffff;
+  --line: #dcdad0;
+  --ctrl-bg: #e7e5dc;
+  --pass-bg: #ebf4ee;
+  --pass-ink: #22543d;
+  --warn-bg: #fbf3e4;
+  --warn-ink: #7d4e12;
+  --danger-bg: #fae9e8;
+  --danger-ink: #8f2d27;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(24px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 62rem);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.brand strong {
+  display: block;
+  font-size: clamp(1.08rem, 2.5vw, 1.3rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  user-select: text;
+}
+.top-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Buttons & Controls */
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ctrl-bg);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  white-space: nowrap;
+}
+#help {
+  font-weight: 600;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Mode Tabs */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--ctrl-bg);
+  padding: 4px;
+  border-radius: 14px;
+}
+.mode-tabs button {
+  background: transparent;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.96rem;
+  padding: 10px 12px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.mode-tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+/* Workspace Layout */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 820px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 18px;
+  }
+  .result-card {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(14px, 3vw, 20px);
+  min-width: 0;
+}
+.card[hidden] { display: none; }
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.region-pill {
+  font-size: 0.78rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+/* Form Fields */
+.field-grid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.field-grid.two-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 480px) {
+  .field-grid.two-col {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.field > span, .label-row > span {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-btn {
+  min-width: var(--tap-min);
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--ctrl-bg);
+  color: var(--ink);
+}
+@media (max-width: 600px) {
+  .chip-btn { min-height: var(--tap-min); }
+}
+
+.field input[type="date"],
+.field input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+}
+.field input:focus {
+  border-color: var(--accent);
+  outline: 2px solid #2d544433;
+  outline-offset: 0;
+}
+.field-hint, .sub-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.field-hint { margin: -4px 0 12px; }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 6px 2px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: none;
+  cursor: pointer;
+}
+
+/* Result Card */
+.result-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.result-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.badge.pass { background: var(--pass-bg); color: var(--pass-ink); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.badge.danger { background: var(--danger-bg); color: var(--danger-ink); }
+
+#primaryAmount {
+  display: block;
+  margin: 8px 0 10px;
+  font-size: clamp(1.9rem, 5.5vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.result-message {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 0.88rem;
+}
+.result-message[hidden] { display: none; }
+
+.ledger {
+  margin: 10px 0 14px;
+  border-top: 1px solid var(--line);
+}
+.ledger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.ledger-row dt {
+  color: var(--muted);
+  min-width: 0;
+}
+.ledger-row dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.ledger-row.is-alert dd { color: var(--danger-ink); }
+.ledger-row.is-pass dd { color: var(--pass-ink); }
+
+/* Action Bar: R053 + R099 */
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.primary-actions, .secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.btn-secondary {
+  background: var(--ctrl-bg);
+  font-weight: 600;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.btn-danger-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--danger-ink);
+  font-size: 0.88rem;
+}
+
+.disclaimer, .dialog-disclaimer {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.dialog-disclaimer { margin: 10px 0 12px; }
+.pre-line { white-space: pre-line; font-size: 0.9rem; line-height: 1.55; }
+
+/* Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #2430284d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0; font-size: 1.2rem; }
+h3 { margin: 1rem 0 0.25rem; font-size: 0.98rem; }
+p { margin-top: 0.25rem; }
+#offline { display: block; margin-top: 1rem; text-align: center; font-weight: 600; }
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--ctrl-bg); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--ctrl-bg); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+/* R098 Top Layer Toast with optional Undo action */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 25rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
+#toast .toast-undo {
+  min-width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Korea Severance &amp; Holiday Pay</strong>
+        <div class="meta-row" dir="ltr">
+          <small id="version"></small>
+          <small class="byline" data-text="metaSuffix">· Beta · by TaiOne · KR</small>
+        </div>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Calculator Mode">
+      <button id="tabSeverance" type="button" role="tab" aria-selected="true" aria-controls="panelSeverance" data-text="tabSeverance">Severance (퇴직금)</button>
+      <button id="tabHoliday" type="button" role="tab" aria-selected="false" aria-controls="panelHoliday" data-text="tabHoliday">Holiday Pay (주휴수당)</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelSeverance" class="card inputs-card" role="tabpanel" aria-labelledby="tabSeverance">
+        <div class="card-head">
+          <h1 class="section-title" data-text="sevSectionInputs">Severance Inputs</h1>
+          <span class="region-pill" data-text="regionBadge">South Korea Labor Standards</span>
+        </div>
+
+        <div class="field-grid two-col">
+          <label class="field">
+            <span data-text="startDate">Start date</span>
+            <input id="sevStart" type="date">
+          </label>
+          <label class="field">
+            <span data-text="endDate">Resignation date (day after last workday)</span>
+            <input id="sevEnd" type="date">
+          </label>
+        </div>
+        <p class="field-hint" data-text="dateHint"></p>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="wage3m">Last 3 months gross wages (KRW)</span>
+            <input id="sevWage3m" type="number" inputmode="numeric" min="0" step="10000" placeholder="9000000">
+            <small class="sub-hint" data-text="wage3mHint"></small>
+          </label>
+        </div>
+
+        <div class="field-grid two-col">
+          <label class="field">
+            <span data-text="annualBonus">Annual bonus (past 12 months)</span>
+            <input id="sevBonus" type="number" inputmode="numeric" min="0" step="10000" placeholder="0">
+            <small class="sub-hint" data-text="bonusHint"></small>
+          </label>
+          <label class="field">
+            <span data-text="annualLeavePay">Prior-year unused leave pay</span>
+            <input id="sevLeave" type="number" inputmode="numeric" min="0" step="10000" placeholder="0">
+            <small class="sub-hint" data-text="leaveHint"></small>
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="ordinaryDailyWage">1-day ordinary wage (optional check)</span>
+            <input id="sevOrdinary" type="number" inputmode="numeric" min="0" step="1000" placeholder="0">
+            <small class="sub-hint" data-text="ordinaryHint"></small>
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="sevHours15" type="checkbox" checked>
+          <span data-text="weeklyHours15Plus">Contractual hours >= 15h/week (4-week avg)</span>
+        </label>
+      </section>
+
+      <section id="panelHoliday" class="card inputs-card" role="tabpanel" aria-labelledby="tabHoliday" hidden>
+        <div class="card-head">
+          <h1 class="section-title" data-text="holSectionInputs">Weekly Holiday Pay Audit</h1>
+          <span class="region-pill" data-text="regionBadge">South Korea Labor Standards</span>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <div class="label-row">
+              <span data-text="hourlyWage">Hourly wage (KRW)</span>
+              <button id="applyMinWage" type="button" class="chip-btn" data-text="applyMinWage2026">2026 Min Wage ₩10,320</button>
+            </div>
+            <input id="holWage" type="number" inputmode="numeric" min="0" step="10" placeholder="10320">
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <div class="label-row">
+              <span data-text="weeklyHours">Contractual weekly hours</span>
+              <span class="chip-group">
+                <button id="preset15h" type="button" class="chip-btn" data-hours="15">15h</button>
+                <button id="preset20h" type="button" class="chip-btn" data-hours="20">20h</button>
+                <button id="preset40h" type="button" class="chip-btn" data-hours="40">40h</button>
+              </span>
+            </div>
+            <input id="holHours" type="number" inputmode="decimal" min="0" max="168" step="0.5" placeholder="20">
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="holAttendance" type="checkbox" checked>
+          <span data-text="fullAttendance">Full attendance on scheduled days</span>
+        </label>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="actualWeeklyPay">Actual weekly pay received (optional audit)</span>
+            <input id="holActualPaid" type="number" inputmode="numeric" min="0" step="1000" placeholder="">
+            <small class="sub-hint" data-text="actualPaidHint"></small>
+          </label>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-live="polite">
+        <div class="result-header">
+          <span id="resultLabel" class="result-label" data-text="sevResultLabel">Estimated Statutory Severance</span>
+          <div id="statusBadges" class="badges"></div>
+        </div>
+        <output id="primaryAmount" dir="ltr">0</output>
+        <p id="resultMessage" class="result-message" hidden></p>
+
+        <dl id="ledgerRows" class="ledger"></dl>
+
+        <div class="action-bar">
+          <div class="primary-actions">
+            <button id="copySummary" type="button" class="btn-primary" data-text="copySummary">Copy breakdown</button>
+            <button id="shareLink" type="button" class="btn-secondary" data-text="shareLink">Share link</button>
+          </div>
+          <div class="secondary-actions">
+            <button id="loadSample" type="button" class="btn-ghost" data-text="loadSample">Load sample</button>
+            <button id="reset" type="button" class="btn-danger-ghost" data-text="clear">Clear</button>
+          </div>
+        </div>
+
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-disclaimer" data-text="disclaimer"></p>
+    <h3 data-text="helpFormulaTitle">Statutory Formulas &amp; Basis</h3>
+    <p class="pre-line" data-text="helpFormulaBody"></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore TaiOne's other web apps ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=kr-severance-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class KR region-locked Beta exemption: UI supports Korean (ko) + English (en).
+// Any other primary browser language falls back safely to English (en).
+const messages = {
+  "ko": {
+    "name": "한국어",
+    "appTitle": "퇴직금·주휴수당 검산기",
+    "metaSuffix": "· Beta · by TaiOne · KR",
+    "regionBadge": "대한민국 근로기준법 기준",
+    "language": "언어",
+    "auto": "자동 감지",
+    "help": "도움말",
+    "close": "닫기",
+    "tabSeverance": "퇴직금 검산",
+    "tabHoliday": "주휴수당 감사",
+    "sevSectionInputs": "퇴직금 산정 입력",
+    "startDate": "입사일",
+    "endDate": "퇴사일 (마지막 근무일 다음 날)",
+    "dateHint": "예: 12월 31일까지 근무했다면 퇴사일은 1월 1일 입력",
+    "wage3m": "최근 3개월 임금 총액 (세전)",
+    "wage3mHint": "기본급 + 고정·변동수당 합계 (원)",
+    "annualBonus": "최근 1년 상여금 총액",
+    "bonusHint": "3/12(25%)가 3개월 평균임금에 가산됩니다",
+    "annualLeavePay": "전년도 미사용 연차수당",
+    "leaveHint": "퇴직 전년도에 지급된 연차수당만 3/12 가산",
+    "ordinaryDailyWage": "1일 통상임금 (선택 · 비교용)",
+    "ordinaryHint": "평균임금보다 높으면 법적으로 통상임금 적용",
+    "weeklyHours15Plus": "주 소정근로시간 15시간 이상 (4주 평균)",
+    "holSectionInputs": "주휴수당 감사 입력",
+    "hourlyWage": "약정 시급 (원)",
+    "applyMinWage2026": "2026 최저시급 10,320원",
+    "weeklyHours": "1주 소정근로시간",
+    "fullAttendance": "해당 주 소정근로일 개근",
+    "actualWeeklyPay": "실제 주급 수령액 (선택 · 감사 비교)",
+    "actualPaidHint": "주휴 포함 총액을 입력하면 미지급 차액을 검산합니다",
+    "loadSample": "예시 불러오기",
+    "clear": "초기화",
+    "undo": "되돌리기",
+    "resetDone": "입력값을 초기화했습니다.",
+    "sampleLoaded": "예시 데이터를 불러왔습니다.",
+    "copySummary": "검산 내역 복사",
+    "shareLink": "공유 링크",
+    "copied": "검산 내역을 복사했습니다.",
+    "shareCopied": "요약과 링크를 복사했습니다.",
+    "copyFailed": "복사하지 못했습니다. 결과 텍스트를 직접 선택해 주세요.",
+    "sevResultLabel": "예상 법정 퇴직금 (세전)",
+    "holResultLabel": "법정 주휴 포함 주급 합계",
+    "statusEligible": "지급 요건 충족",
+    "statusIneligibleTenure": "재직 1년 미만 — 법정 퇴직금 미발생",
+    "statusIneligibleHours": "주 15시간 미만 — 법정 퇴직금 미발생",
+    "statusIneligibleBoth": "1년 미만·주 15시간 미만 — 미발생",
+    "statusOrdinaryApplied": "1일 통상임금 적용 (평균임금보다 높음)",
+    "statusHolEligible": "주 15시간 이상 · 개근 — 주휴수당 발생",
+    "statusHolUnder15": "주 15시간 미만 — 법정 주휴수당 미발생",
+    "statusHolAbsent": "결근 있음 — 해당 주 주휴수당 미발생",
+    "statusMinWageWarn": "2026 최저시급(10,320원) 미달",
+    "statusUnderpaid": "과소지급 의심",
+    "statusPaidOk": "법정 기준 충족",
+    "rowServicePeriod": "재직 기간 (마지막 근무일)",
+    "rowLookbackPeriod": "평균임금 산정 3개월",
+    "rowWage3m": "3개월 급여 합계",
+    "rowProratedBonus": "상여금 가산 (× 3/12)",
+    "rowProratedLeave": "연차수당 가산 (× 3/12)",
+    "rowTotal3m": "산정 총임금",
+    "rowAvgDaily": "1일 평균임금",
+    "rowAppliedDaily": "적용 일급",
+    "rowProvisional": "1년 미만 참고 환산액",
+    "rowBaseWeekly": "기본 주급 (시급 × 근로시간)",
+    "rowHolidayHours": "유급 주휴시간",
+    "rowHolidayPay": "법정 주휴수당",
+    "rowEffectiveHourly": "주휴 포함 실질 시급",
+    "rowMonthlyHoliday": "월 환산 주휴수당 (× 4.345주)",
+    "rowMinWageBenchmark": "2026 최저임금 기준 주급",
+    "rowPaidCompare": "실수령액 vs 법정 기준",
+    "rowMonthlyShortfall": "월 환산 예상 부족액",
+    "unitDays": "일",
+    "unitHours": "시간",
+    "unitWon": "원",
+    "invalidDatesMsg": "퇴사일은 입사일보다 이후 날짜여야 합니다.",
+    "missingHolMsg": "시급과 1주 소정근로시간을 0보다 크게 입력해 주세요.",
+    "disclaimer": "본 결과는 입력값 기반의 본기(로컬) 단순 검산 참고용이며, 공식 법률·노무·세무 의견이 아닙니다. (근거: 근로기준법·근로자퇴직급여 보장법, 2026년 최저임금 시급 10,320원 고용노동부 고시)",
+    "helpFormulaTitle": "법정 산식 및 기준",
+    "helpFormulaBody": "1) 퇴직금 = 적용 1일 임금 × 30일 × (총 재직일수 ÷ 365). 최근 3개월 급여에 연간 상여금·전년도 미사용 연차수당의 3/12을 더하고 해당 3개월 실제 일수(89~92일)로 나눈 뒤, 1일 통상임금과 비교해 더 큰 금액을 적용합니다.\n2) 주휴수당 = 1주 소정근로시간이 15시간 이상이고 개근한 경우 (소정근로시간 ÷ 40) × 8시간 × 시급(최대 8시간). 2026년 법정 최저시급은 10,320원입니다.\n3) 공유 링크는 입력값을 URL 해시(#)에 담아 브라우저에서만 처리하며, 서버로 전송·저장하지 않습니다.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "otherApps": "TaiOne의 다른 웹 앱 보기 ↗",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "en": {
+    "name": "English",
+    "appTitle": "Korea Severance & Holiday Pay",
+    "metaSuffix": "· Beta · by TaiOne · KR",
+    "regionBadge": "South Korea Labor Standards",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "tabSeverance": "Severance (퇴직금)",
+    "tabHoliday": "Holiday Pay (주휴수당)",
+    "sevSectionInputs": "Severance Inputs",
+    "startDate": "Start date",
+    "endDate": "Resignation date (day after last workday)",
+    "dateHint": "MOEL rule: enter the day after your last workday (e.g., Jan 1 if last day was Dec 31)",
+    "wage3m": "Last 3 months gross wages (KRW)",
+    "wage3mHint": "Base pay + fixed/variable allowances before tax",
+    "annualBonus": "Annual bonus (past 12 months)",
+    "bonusHint": "Prorated at 3/12 (25%) into the 3-month average wage",
+    "annualLeavePay": "Prior-year unused leave pay",
+    "leaveHint": "Only leave allowance paid for prior-year accrual is prorated (3/12)",
+    "ordinaryDailyWage": "1-day ordinary wage (optional check)",
+    "ordinaryHint": "Used automatically if higher than 1-day average wage",
+    "weeklyHours15Plus": "Contractual hours >= 15h/week (4-week avg)",
+    "holSectionInputs": "Weekly Holiday Pay Audit",
+    "hourlyWage": "Hourly wage (KRW)",
+    "applyMinWage2026": "2026 Min Wage ₩10,320",
+    "weeklyHours": "Contractual weekly hours",
+    "fullAttendance": "Full attendance on scheduled days",
+    "actualWeeklyPay": "Actual weekly pay received (optional audit)",
+    "actualPaidHint": "Enter actual weekly pay to check for underpayment",
+    "loadSample": "Load sample",
+    "clear": "Clear",
+    "undo": "Undo",
+    "resetDone": "Inputs cleared.",
+    "sampleLoaded": "Sample values loaded.",
+    "copySummary": "Copy breakdown",
+    "shareLink": "Share link",
+    "copied": "Breakdown copied to clipboard.",
+    "shareCopied": "Summary & link copied.",
+    "copyFailed": "Could not copy automatically. Please select the text directly.",
+    "sevResultLabel": "Estimated Statutory Severance (Pre-tax)",
+    "holResultLabel": "Statutory Weekly Total (Incl. Holiday Pay)",
+    "statusEligible": "Eligible",
+    "statusIneligibleTenure": "Under 1 year — not eligible",
+    "statusIneligibleHours": "Under 15h/week — not eligible",
+    "statusIneligibleBoth": "Under 1 year & 15h/week — not eligible",
+    "statusOrdinaryApplied": "1-day ordinary wage applied (higher)",
+    "statusHolEligible": "15h+ & full attendance — eligible",
+    "statusHolUnder15": "Under 15h/week — no statutory holiday pay",
+    "statusHolAbsent": "Absence recorded — no holiday pay this week",
+    "statusMinWageWarn": "Below 2026 minimum wage (₩10,320/hr)",
+    "statusUnderpaid": "Potential underpayment",
+    "statusPaidOk": "Meets statutory minimum",
+    "rowServicePeriod": "Service period (to last workday)",
+    "rowLookbackPeriod": "3-month calculation window",
+    "rowWage3m": "3-month gross wages",
+    "rowProratedBonus": "Bonus proration (× 3/12)",
+    "rowProratedLeave": "Leave pay proration (× 3/12)",
+    "rowTotal3m": "Total 3-month compensation",
+    "rowAvgDaily": "1-day average wage",
+    "rowAppliedDaily": "Applied daily wage",
+    "rowProvisional": "Pro-rata reference (if eligible)",
+    "rowBaseWeekly": "Base weekly pay (rate × hours)",
+    "rowHolidayHours": "Paid weekly holiday hours",
+    "rowHolidayPay": "Statutory weekly holiday pay",
+    "rowEffectiveHourly": "Effective rate incl. holiday pay",
+    "rowMonthlyHoliday": "Est. monthly holiday pay (× 4.345 wks)",
+    "rowMinWageBenchmark": "2026 min-wage weekly benchmark",
+    "rowPaidCompare": "Actual paid vs. statutory",
+    "rowMonthlyShortfall": "Est. monthly shortfall",
+    "unitDays": "days",
+    "unitHours": "hrs",
+    "unitWon": "KRW",
+    "invalidDatesMsg": "Resignation date must be after start date.",
+    "missingHolMsg": "Enter an hourly wage and weekly hours greater than 0.",
+    "disclaimer": "For local reference only; not formal legal, labor, or tax advice. (Basis: Korean Labor Standards Act, Employee Retirement Benefit Security Act, 2026 MOEL minimum wage ₩10,320/hr)",
+    "helpFormulaTitle": "Statutory Formulas & Basis",
+    "helpFormulaBody": "1) Severance = Applied daily wage × 30 × (Service days ÷ 365). Last 3 months wages plus 3/12 of annual bonus and prior-year unused leave pay are divided by exact calendar days (89–92 days), compared against 1-day ordinary wage (higher applies).\n2) Weekly Holiday Pay = For 15h+/week with full attendance: (Weekly hours ÷ 40) × 8 × hourly wage (capped at 8h). 2026 statutory minimum wage is KRW 10,320/hr.\n3) Shared links encode inputs only in the URL hash (#) locally; nothing is uploaded.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "otherApps": "Explore TaiOne's other web apps ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(() => {
+  const MIN_WAGE_2026 = 10320;
+  const WEEKLY_FULL_HOURS = 40;
+  const WEEKLY_HOLIDAY_MAX_HOURS = 8;
+  const MIN_WEEKLY_HOURS = 15;
+  const MS_PER_DAY = 86400000;
+  const WEEKS_PER_MONTH = 365 / 7 / 12;
+
+  function parseISODate(str) {
+    if (typeof str !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const utc = Date.UTC(y, mo - 1, d);
+    const dt = new Date(utc);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+      return null;
+    }
+    return utc;
+  }
+
+  function formatISODate(utcMs) {
+    if (!Number.isFinite(utcMs)) return '';
+    const dt = new Date(utcMs);
+    const y = String(dt.getUTCFullYear()).padStart(4, '0');
+    const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(dt.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function daysInMonthUTC(year, monthIndex) {
+    return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+  }
+
+  function addYearsUTC(utcMs, years) {
+    const dt = new Date(utcMs);
+    const y = dt.getUTCFullYear() + years;
+    const m = dt.getUTCMonth();
+    const d = Math.min(dt.getUTCDate(), daysInMonthUTC(y, m));
+    return Date.UTC(y, m, d);
+  }
+
+  function subtractMonthsUTC(utcMs, months) {
+    const dt = new Date(utcMs);
+    const totalMonths = dt.getUTCFullYear() * 12 + dt.getUTCMonth() - months;
+    const y = Math.floor(totalMonths / 12);
+    const m = ((totalMonths % 12) + 12) % 12;
+    const d = Math.min(dt.getUTCDate(), daysInMonthUTC(y, m));
+    return Date.UTC(y, m, d);
+  }
+
+  function diffDays(startMs, endMs) {
+    return Math.round((endMs - startMs) / MS_PER_DAY);
+  }
+
+  function sanitizeMoney(val) {
+    if (val === '' || val === null || val === undefined) return 0;
+    const n = Number(String(val).replaceAll(',', '').trim());
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(n, 1e12);
+  }
+
+  function sanitizeHours(val) {
+    if (val === '' || val === null || val === undefined) return 0;
+    const n = Number(String(val).replaceAll(',', '').trim());
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(n, 168);
+  }
+
+  /**
+   * Calculates statutory Korean severance pay (퇴직금) per 근로자퇴직급여 보장법 & 근로기준법.
+   * Note: Per MOEL convention, endDate is the resignation date (day after last workday).
+   */
+  function calculateSeverance(input) {
+    const startMs = parseISODate(input?.startDate);
+    const endMs = parseISODate(input?.endDate);
+    if (startMs === null || endMs === null || endMs <= startMs) {
+      return { valid: false, reason: 'invalidDates' };
+    }
+
+    const serviceDays = diffDays(startMs, endMs);
+    const anniversary1Yr = addYearsUTC(startMs, 1);
+    const eligibleByTenure = endMs >= anniversary1Yr;
+    const eligibleByHours = input?.weeklyHours15Plus !== false;
+    const eligible = eligibleByTenure && eligibleByHours;
+
+    const rawLookbackStart = subtractMonthsUTC(endMs, 3);
+    const effectiveLookbackStart = Math.max(startMs, rawLookbackStart);
+    const lookbackDays = Math.max(1, diffDays(effectiveLookbackStart, endMs));
+    const lastWorkdayMs = endMs - MS_PER_DAY;
+
+    const wage3m = sanitizeMoney(input?.wage3m);
+    const annualBonus = sanitizeMoney(input?.annualBonus);
+    const annualLeavePay = sanitizeMoney(input?.annualLeavePay);
+    const ordinaryDailyWage = sanitizeMoney(input?.ordinaryDailyWage);
+
+    const proratedBonus = annualBonus * (3 / 12);
+    const proratedLeave = annualLeavePay * (3 / 12);
+    const total3mCompensation = wage3m + proratedBonus + proratedLeave;
+    const avgDailyWage = total3mCompensation / lookbackDays;
+    const usedOrdinaryWage = ordinaryDailyWage > avgDailyWage;
+    const appliedDailyWage = usedOrdinaryWage ? ordinaryDailyWage : avgDailyWage;
+
+    const provisionalSeverance = Math.round(appliedDailyWage * 30 * (serviceDays / 365));
+    const statutorySeverance = eligible ? provisionalSeverance : 0;
+
+    return {
+      valid: true,
+      startDate: formatISODate(startMs),
+      endDate: formatISODate(endMs),
+      lastWorkday: formatISODate(lastWorkdayMs),
+      lookbackStart: formatISODate(effectiveLookbackStart),
+      lookbackEnd: formatISODate(lastWorkdayMs),
+      serviceDays,
+      lookbackDays,
+      eligibleByTenure,
+      eligibleByHours,
+      eligible,
+      wage3m,
+      annualBonus,
+      annualLeavePay,
+      proratedBonus: Math.round(proratedBonus),
+      proratedLeave: Math.round(proratedLeave),
+      total3mCompensation: Math.round(total3mCompensation),
+      avgDailyWage: Math.round(avgDailyWage),
+      ordinaryDailyWage: Math.round(ordinaryDailyWage),
+      usedOrdinaryWage,
+      appliedDailyWage: Math.round(appliedDailyWage),
+      provisionalSeverance,
+      statutorySeverance
+    };
+  }
+
+  /**
+   * Audits part-time & full-time weekly holiday allowance (주휴수당) for 15h+ weeks.
+   * Reference minimum wage: 2026 MOEL statutory minimum hourly wage (10,320 KRW).
+   */
+  function auditHolidayPay(input) {
+    const hourlyWage = sanitizeMoney(input?.hourlyWage);
+    const weeklyHours = sanitizeHours(input?.weeklyHours);
+    const fullAttendance = input?.fullAttendance !== false;
+    const hasActualPaid = input?.actualWeeklyPay !== '' && input?.actualWeeklyPay !== null && input?.actualWeeklyPay !== undefined;
+    const actualWeeklyPay = hasActualPaid ? sanitizeMoney(input.actualWeeklyPay) : null;
+    const minWage = sanitizeMoney(input?.minWage) || MIN_WAGE_2026;
+
+    if (hourlyWage <= 0 || weeklyHours <= 0) {
+      return { valid: false, reason: 'missingWageOrHours' };
+    }
+
+    const eligibleHours = weeklyHours >= MIN_WEEKLY_HOURS;
+    const eligible = eligibleHours && fullAttendance;
+    const cappedHours = Math.min(weeklyHours, WEEKLY_FULL_HOURS);
+    const holidayHours = eligible ? (cappedHours / WEEKLY_FULL_HOURS) * WEEKLY_HOLIDAY_MAX_HOURS : 0;
+
+    const baseWeeklyPay = Math.round(hourlyWage * weeklyHours);
+    const holidayPay = Math.round(holidayHours * hourlyWage);
+    const statutoryWeeklyTotal = baseWeeklyPay + holidayPay;
+    const effectiveHourly = statutoryWeeklyTotal / weeklyHours;
+
+    const belowMinWage = hourlyWage < minWage;
+    const minWageGapPerHour = belowMinWage ? (minWage - hourlyWage) : 0;
+    const minWageBaseWeekly = Math.round(minWage * weeklyHours);
+    const minWageHolidayPay = Math.round(holidayHours * minWage);
+    const minWageStatutoryTotal = minWageBaseWeekly + minWageHolidayPay;
+
+    const monthlyHolidayEstimate = Math.round(holidayPay * WEEKS_PER_MONTH);
+    const monthlyTotalEstimate = Math.round(statutoryWeeklyTotal * WEEKS_PER_MONTH);
+
+    let auditStatus = 'eligible';
+    if (!eligibleHours) auditStatus = 'under15h';
+    else if (!fullAttendance) auditStatus = 'absent';
+
+    let paidAudit = null;
+    if (actualWeeklyPay !== null) {
+      const diffVsContract = actualWeeklyPay - statutoryWeeklyTotal;
+      const diffVsMinWage = actualWeeklyPay - minWageStatutoryTotal;
+      const referenceTotal = Math.max(statutoryWeeklyTotal, minWageStatutoryTotal);
+      const diffVsRequired = actualWeeklyPay - referenceTotal;
+      paidAudit = {
+        actualWeeklyPay,
+        diffVsContract,
+        diffVsMinWage,
+        diffVsRequired,
+        underpaid: diffVsRequired < 0,
+        shortfall: diffVsRequired < 0 ? Math.abs(diffVsRequired) : 0,
+        monthlyShortfallEstimate: diffVsRequired < 0 ? Math.round(Math.abs(diffVsRequired) * WEEKS_PER_MONTH) : 0
+      };
+    }
+
+    return {
+      valid: true,
+      minWage,
+      hourlyWage,
+      weeklyHours,
+      fullAttendance,
+      eligibleHours,
+      eligible,
+      auditStatus,
+      holidayHours: Number(holidayHours.toFixed(2)),
+      baseWeeklyPay,
+      holidayPay,
+      statutoryWeeklyTotal,
+      effectiveHourly: Math.round(effectiveHourly),
+      belowMinWage,
+      minWageGapPerHour,
+      minWageBaseWeekly,
+      minWageHolidayPay,
+      minWageStatutoryTotal,
+      monthlyHolidayEstimate,
+      monthlyTotalEstimate,
+      paidAudit
+    };
+  }
+
+  const api = {
+    MIN_WAGE_2026,
+    MIN_WEEKLY_HOURS,
+    WEEKLY_FULL_HOURS,
+    parseISODate,
+    formatISODate,
+    diffDays,
+    calculateSeverance,
+    auditHolidayPay
+  };
+
+  if (typeof window !== 'undefined') {
+    window.KrPayCalc = api;
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})();
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const LANG_KEY = 'kr-severance-calc.language';
+  const STATE_KEY = 'kr-severance-calc.state.v1';
+  const SCHEMA_VERSION = 1;
+
+  const SAMPLE_STATE = {
+    schemaVersion: SCHEMA_VERSION,
+    tab: 'severance',
+    severance: {
+      startDate: '2025-01-02',
+      endDate: '2026-12-26',
+      wage3m: '9000000',
+      annualBonus: '2400000',
+      annualLeavePay: '300000',
+      ordinaryDailyWage: '',
+      weeklyHours15Plus: true
+    },
+    holiday: {
+      hourlyWage: '10320',
+      weeklyHours: '20',
+      fullAttendance: true,
+      actualWeeklyPay: '215000'
+    }
+  };
+
+  const EMPTY_STATE = {
+    schemaVersion: SCHEMA_VERSION,
+    tab: 'severance',
+    severance: {
+      startDate: '2025-01-02',
+      endDate: '2026-12-26',
+      wage3m: '',
+      annualBonus: '',
+      annualLeavePay: '',
+      ordinaryDailyWage: '',
+      weeklyHours15Plus: true
+    },
+    holiday: {
+      hourlyWage: '10320',
+      weeklyHours: '',
+      fullAttendance: true,
+      actualWeeklyPay: ''
+    }
+  };
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function sanitizeTextField(v, maxLen = 20) {
+    if (v === null || v === undefined) return '';
+    return String(v).slice(0, maxLen);
+  }
+
+  function normalizeState(raw) {
+    const base = clone(SAMPLE_STATE);
+    if (!raw || typeof raw !== 'object') return base;
+    if (raw.tab === 'severance' || raw.tab === 'holiday') base.tab = raw.tab;
+    if (raw.severance && typeof raw.severance === 'object') {
+      const s = raw.severance;
+      if (window.KrPayCalc.parseISODate(s.startDate) !== null) base.severance.startDate = s.startDate;
+      if (window.KrPayCalc.parseISODate(s.endDate) !== null) base.severance.endDate = s.endDate;
+      if (s.wage3m !== undefined) base.severance.wage3m = sanitizeTextField(s.wage3m);
+      if (s.annualBonus !== undefined) base.severance.annualBonus = sanitizeTextField(s.annualBonus);
+      if (s.annualLeavePay !== undefined) base.severance.annualLeavePay = sanitizeTextField(s.annualLeavePay);
+      if (s.ordinaryDailyWage !== undefined) base.severance.ordinaryDailyWage = sanitizeTextField(s.ordinaryDailyWage);
+      if (typeof s.weeklyHours15Plus === 'boolean') base.severance.weeklyHours15Plus = s.weeklyHours15Plus;
+    }
+    if (raw.holiday && typeof raw.holiday === 'object') {
+      const h = raw.holiday;
+      if (h.hourlyWage !== undefined) base.holiday.hourlyWage = sanitizeTextField(h.hourlyWage);
+      if (h.weeklyHours !== undefined) base.holiday.weeklyHours = sanitizeTextField(h.weeklyHours);
+      if (typeof h.fullAttendance === 'boolean') base.holiday.fullAttendance = h.fullAttendance;
+      if (h.actualWeeklyPay !== undefined) base.holiday.actualWeeklyPay = sanitizeTextField(h.actualWeeklyPay);
+    }
+    return base;
+  }
+
+  function loadInitialState() {
+    if (location.hash && location.hash.length > 1) {
+      try {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const fromHash = clone(SAMPLE_STATE);
+        let touched = false;
+        const tab = params.get('tab');
+        if (tab === 'severance' || tab === 'holiday') { fromHash.tab = tab; touched = true; }
+        if (params.has('start') && window.KrPayCalc.parseISODate(params.get('start')) !== null) {
+          fromHash.severance.startDate = params.get('start'); touched = true;
+        }
+        if (params.has('end') && window.KrPayCalc.parseISODate(params.get('end')) !== null) {
+          fromHash.severance.endDate = params.get('end'); touched = true;
+        }
+        if (params.has('w3m')) { fromHash.severance.wage3m = sanitizeTextField(params.get('w3m')); touched = true; }
+        if (params.has('bonus')) { fromHash.severance.annualBonus = sanitizeTextField(params.get('bonus')); touched = true; }
+        if (params.has('leave')) { fromHash.severance.annualLeavePay = sanitizeTextField(params.get('leave')); touched = true; }
+        if (params.has('ord')) { fromHash.severance.ordinaryDailyWage = sanitizeTextField(params.get('ord')); touched = true; }
+        if (params.has('h15')) { fromHash.severance.weeklyHours15Plus = params.get('h15') !== '0'; touched = true; }
+        if (params.has('hw')) { fromHash.holiday.hourlyWage = sanitizeTextField(params.get('hw')); touched = true; }
+        if (params.has('wh')) { fromHash.holiday.weeklyHours = sanitizeTextField(params.get('wh')); touched = true; }
+        if (params.has('att')) { fromHash.holiday.fullAttendance = params.get('att') !== '0'; touched = true; }
+        if (params.has('paid')) { fromHash.holiday.actualWeeklyPay = sanitizeTextField(params.get('paid')); touched = true; }
+        if (touched) return fromHash;
+      } catch { /* ignore invalid hash */ }
+    }
+    try {
+      const saved = localStorage.getItem(STATE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return normalizeState(parsed);
+      }
+    } catch { /* corrupt or restricted storage: fall back safely */ }
+    return clone(SAMPLE_STATE);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    } catch { /* ignore storage quota or private mode */ }
+  }
+
+  const language = el('language');
+  const dialog = document.querySelector('dialog');
+  const toast = el('toast');
+  let toastTimer = 0;
+  let undoSnapshot = null;
+  let userDirty = false;
+  window.hasUnsavedEdits = () => userDirty;
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (!toast) return;
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+
+  function showToast(message, options = {}) {
+    if (!toast) return;
+    const durationMs = options.durationMs ?? 1800;
+    clearTimeout(toastTimer);
+    toast.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = String(message ?? '');
+    toast.append(span);
+    if (typeof options.onUndo === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = options.undoLabel || 'Undo';
+      btn.onclick = () => {
+        hideToast();
+        options.onUndo();
+      };
+      toast.append(btn);
+    }
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, durationMs);
+  }
+
+  // Language setup (ko + en, safe fallback to en)
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+  el('version').textContent = RELEASE;
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function fmtNum(n) {
+    return Math.round(n).toLocaleString(currentLang() === 'ko' ? 'ko-KR' : 'en-US');
+  }
+
+  function fmtWon(n) {
+    const lang = currentLang();
+    return lang === 'ko' ? `${fmtNum(n)}원` : `₩${fmtNum(n)}`;
+  }
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id)?.setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    const titleText = t.appTitle;
+    document.title = titleText;
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'kr-severance-calc', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    renderResult();
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem(LANG_KEY, choice);
+      else localStorage.removeItem(LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  el('help').onclick = () => dialog.showModal();
+
+  // State binding
+  let state = loadInitialState();
+
+  function applyStateToInputs() {
+    const isSev = state.tab === 'severance';
+    el('tabSeverance').setAttribute('aria-selected', String(isSev));
+    el('tabHoliday').setAttribute('aria-selected', String(!isSev));
+    el('panelSeverance').hidden = !isSev;
+    el('panelHoliday').hidden = isSev;
+
+    el('sevStart').value = state.severance.startDate;
+    el('sevEnd').value = state.severance.endDate;
+    el('sevWage3m').value = state.severance.wage3m;
+    el('sevBonus').value = state.severance.annualBonus;
+    el('sevLeave').value = state.severance.annualLeavePay;
+    el('sevOrdinary').value = state.severance.ordinaryDailyWage;
+    el('sevHours15').checked = state.severance.weeklyHours15Plus;
+
+    el('holWage').value = state.holiday.hourlyWage;
+    el('holHours').value = state.holiday.weeklyHours;
+    el('holAttendance').checked = state.holiday.fullAttendance;
+    el('holActualPaid').value = state.holiday.actualWeeklyPay;
+  }
+
+  function addRow(list, label, value, tone = '') {
+    const row = document.createElement('div');
+    row.className = 'ledger-row' + (tone ? ' ' + tone : '');
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.textContent = value;
+    row.append(dt, dd);
+    list.append(row);
+  }
+
+  function addBadge(container, text, kind) {
+    const b = document.createElement('span');
+    b.className = 'badge ' + kind;
+    b.textContent = text;
+    container.append(b);
+  }
+
+  let lastCopyText = '';
+
+  function renderResult() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    const badges = el('statusBadges');
+    const ledger = el('ledgerRows');
+    const msgEl = el('resultMessage');
+    const amountEl = el('primaryAmount');
+    const labelEl = el('resultLabel');
+
+    badges.replaceChildren();
+    ledger.replaceChildren();
+    msgEl.hidden = true;
+    msgEl.textContent = '';
+
+    if (state.tab === 'severance') {
+      labelEl.textContent = t.sevResultLabel;
+      const res = window.KrPayCalc.calculateSeverance(state.severance);
+      if (!res.valid) {
+        amountEl.textContent = fmtWon(0);
+        msgEl.textContent = t.invalidDatesMsg;
+        msgEl.hidden = false;
+        lastCopyText = `${t.appTitle} — ${t.invalidDatesMsg}`;
+        return;
+      }
+
+      amountEl.textContent = fmtWon(res.statutorySeverance);
+      if (res.eligible) {
+        addBadge(badges, t.statusEligible, 'pass');
+      } else if (!res.eligibleByTenure && !res.eligibleByHours) {
+        addBadge(badges, t.statusIneligibleBoth, 'warn');
+      } else if (!res.eligibleByTenure) {
+        addBadge(badges, t.statusIneligibleTenure, 'warn');
+      } else {
+        addBadge(badges, t.statusIneligibleHours, 'warn');
+      }
+      if (res.usedOrdinaryWage) {
+        addBadge(badges, t.statusOrdinaryApplied, 'pass');
+      }
+
+      addRow(ledger, t.rowServicePeriod, `${res.startDate} ~ ${res.lastWorkday} (${fmtNum(res.serviceDays)}${t.unitDays})`);
+      addRow(ledger, t.rowLookbackPeriod, `${res.lookbackStart} ~ ${res.lookbackEnd} (${res.lookbackDays}${t.unitDays})`);
+      addRow(ledger, t.rowWage3m, fmtWon(res.wage3m));
+      addRow(ledger, t.rowProratedBonus, fmtWon(res.proratedBonus));
+      addRow(ledger, t.rowProratedLeave, fmtWon(res.proratedLeave));
+      addRow(ledger, t.rowTotal3m, fmtWon(res.total3mCompensation));
+      addRow(ledger, t.rowAvgDaily, fmtWon(res.avgDailyWage));
+      addRow(ledger, t.rowAppliedDaily, fmtWon(res.appliedDailyWage));
+      if (!res.eligible && res.provisionalSeverance > 0) {
+        addRow(ledger, t.rowProvisional, fmtWon(res.provisionalSeverance), 'is-alert');
+      }
+
+      lastCopyText = [
+        `[${t.appTitle} · ${t.tabSeverance}]`,
+        `${t.sevResultLabel}: ${fmtWon(res.statutorySeverance)}`,
+        `${t.rowServicePeriod}: ${res.startDate} ~ ${res.lastWorkday} (${res.serviceDays}${t.unitDays})`,
+        `${t.rowLookbackPeriod}: ${res.lookbackStart} ~ ${res.lookbackEnd} (${res.lookbackDays}${t.unitDays})`,
+        `${t.rowTotal3m}: ${fmtWon(res.total3mCompensation)}`,
+        `${t.rowAppliedDaily}: ${fmtWon(res.appliedDailyWage)}`,
+        t.disclaimer
+      ].join('\n');
+    } else {
+      labelEl.textContent = t.holResultLabel;
+      const res = window.KrPayCalc.auditHolidayPay(state.holiday);
+      if (!res.valid) {
+        amountEl.textContent = fmtWon(0);
+        msgEl.textContent = t.missingHolMsg;
+        msgEl.hidden = false;
+        lastCopyText = `${t.appTitle} — ${t.missingHolMsg}`;
+        return;
+      }
+
+      amountEl.textContent = fmtWon(res.statutoryWeeklyTotal);
+      if (res.auditStatus === 'eligible') addBadge(badges, t.statusHolEligible, 'pass');
+      else if (res.auditStatus === 'under15h') addBadge(badges, t.statusHolUnder15, 'warn');
+      else addBadge(badges, t.statusHolAbsent, 'warn');
+
+      if (res.belowMinWage) addBadge(badges, t.statusMinWageWarn, 'danger');
+      if (res.paidAudit) {
+        if (res.paidAudit.underpaid) addBadge(badges, t.statusUnderpaid, 'danger');
+        else addBadge(badges, t.statusPaidOk, 'pass');
+      }
+
+      addRow(ledger, t.rowBaseWeekly, fmtWon(res.baseWeeklyPay));
+      addRow(ledger, t.rowHolidayHours, `${res.holidayHours} ${t.unitHours}`);
+      addRow(ledger, t.rowHolidayPay, fmtWon(res.holidayPay));
+      addRow(ledger, t.rowEffectiveHourly, fmtWon(res.effectiveHourly));
+      addRow(ledger, t.rowMonthlyHoliday, fmtWon(res.monthlyHolidayEstimate));
+      if (res.belowMinWage) {
+        addRow(ledger, t.rowMinWageBenchmark, fmtWon(res.minWageStatutoryTotal), 'is-alert');
+      }
+      if (res.paidAudit) {
+        const diff = res.paidAudit.diffVsRequired;
+        const sign = diff >= 0 ? '+' : '-';
+        addRow(
+          ledger,
+          t.rowPaidCompare,
+          `${fmtWon(res.paidAudit.actualWeeklyPay)} (${sign}${fmtWon(Math.abs(diff))})`,
+          diff < 0 ? 'is-alert' : 'is-pass'
+        );
+        if (res.paidAudit.underpaid) {
+          addRow(ledger, t.rowMonthlyShortfall, fmtWon(res.paidAudit.monthlyShortfallEstimate), 'is-alert');
+        }
+      }
+
+      lastCopyText = [
+        `[${t.appTitle} · ${t.tabHoliday}]`,
+        `${t.holResultLabel}: ${fmtWon(res.statutoryWeeklyTotal)}`,
+        `${t.rowBaseWeekly}: ${fmtWon(res.baseWeeklyPay)}`,
+        `${t.rowHolidayHours}: ${res.holidayHours} ${t.unitHours}`,
+        `${t.rowHolidayPay}: ${fmtWon(res.holidayPay)}`,
+        `${t.rowEffectiveHourly}: ${fmtWon(res.effectiveHourly)}`,
+        t.disclaimer
+      ].join('\n');
+    }
+  }
+
+  function buildShareUrl() {
+    const params = new URLSearchParams();
+    params.set('tab', state.tab);
+    if (state.tab === 'severance') {
+      params.set('start', state.severance.startDate);
+      params.set('end', state.severance.endDate);
+      if (state.severance.wage3m) params.set('w3m', state.severance.wage3m);
+      if (state.severance.annualBonus) params.set('bonus', state.severance.annualBonus);
+      if (state.severance.annualLeavePay) params.set('leave', state.severance.annualLeavePay);
+      if (state.severance.ordinaryDailyWage) params.set('ord', state.severance.ordinaryDailyWage);
+      params.set('h15', state.severance.weeklyHours15Plus ? '1' : '0');
+    } else {
+      if (state.holiday.hourlyWage) params.set('hw', state.holiday.hourlyWage);
+      if (state.holiday.weeklyHours) params.set('wh', state.holiday.weeklyHours);
+      params.set('att', state.holiday.fullAttendance ? '1' : '0');
+      if (state.holiday.actualWeeklyPay) params.set('paid', state.holiday.actualWeeklyPay);
+    }
+    if (location.protocol === 'file:') return 'https://peterkuo.github.io/kr-severance-calc/#' + params.toString();
+    return location.origin + location.pathname + '#' + params.toString();
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    saveState();
+    applyStateToInputs();
+    renderResult();
+  }
+
+  el('tabSeverance').onclick = () => setTab('severance');
+  el('tabHoliday').onclick = () => setTab('holiday');
+
+  function bindInput(id, section, key, isBool = false) {
+    const node = el(id);
+    node.addEventListener('input', () => {
+      userDirty = true;
+      state[section][key] = isBool ? node.checked : node.value;
+      saveState();
+      renderResult();
+    });
+    if (isBool || node.type === 'date') {
+      node.addEventListener('change', () => {
+        userDirty = true;
+        state[section][key] = isBool ? node.checked : node.value;
+        saveState();
+        renderResult();
+      });
+    }
+  }
+
+  bindInput('sevStart', 'severance', 'startDate');
+  bindInput('sevEnd', 'severance', 'endDate');
+  bindInput('sevWage3m', 'severance', 'wage3m');
+  bindInput('sevBonus', 'severance', 'annualBonus');
+  bindInput('sevLeave', 'severance', 'annualLeavePay');
+  bindInput('sevOrdinary', 'severance', 'ordinaryDailyWage');
+  bindInput('sevHours15', 'severance', 'weeklyHours15Plus', true);
+
+  bindInput('holWage', 'holiday', 'hourlyWage');
+  bindInput('holHours', 'holiday', 'weeklyHours');
+  bindInput('holAttendance', 'holiday', 'fullAttendance', true);
+  bindInput('holActualPaid', 'holiday', 'actualWeeklyPay');
+
+  el('applyMinWage').onclick = () => {
+    userDirty = true;
+    state.holiday.hourlyWage = String(window.KrPayCalc.MIN_WAGE_2026);
+    el('holWage').value = state.holiday.hourlyWage;
+    saveState();
+    renderResult();
+  };
+
+  for (const id of ['preset15h', 'preset20h', 'preset40h']) {
+    const btn = el(id);
+    btn.onclick = () => {
+      userDirty = true;
+      state.holiday.weeklyHours = btn.dataset.hours;
+      el('holHours').value = btn.dataset.hours;
+      saveState();
+      renderResult();
+    };
+  }
+
+  el('loadSample').onclick = () => {
+    const prevTab = state.tab;
+    state = clone(SAMPLE_STATE);
+    state.tab = prevTab;
+    userDirty = true;
+    saveState();
+    applyStateToInputs();
+    renderResult();
+    showToast((messages[currentLang()] || messages.en).sampleLoaded);
+  };
+
+  el('reset').onclick = () => {
+    const t = messages[currentLang()] || messages.en;
+    undoSnapshot = clone(state);
+    const prevTab = state.tab;
+    state = clone(EMPTY_STATE);
+    state.tab = prevTab;
+    userDirty = false;
+    saveState();
+    applyStateToInputs();
+    renderResult();
+    showToast(t.resetDone, {
+      durationMs: 4200,
+      undoLabel: t.undo,
+      onUndo: () => {
+        if (!undoSnapshot) return;
+        state = undoSnapshot;
+        undoSnapshot = null;
+        saveState();
+        applyStateToInputs();
+        renderResult();
+      }
+    });
+  };
+
+  async function writeClipboard(text) {
+    if (!navigator.clipboard?.writeText) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  el('copySummary').onclick = async () => {
+    const t = messages[currentLang()] || messages.en;
+    const ok = await writeClipboard(lastCopyText);
+    showToast(ok ? t.copied : t.copyFailed);
+  };
+
+  el('shareLink').onclick = async () => {
+    const t = messages[currentLang()] || messages.en;
+    const url = buildShareUrl();
+    const shareText = lastCopyText + '\n' + url;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: t.appTitle, text: lastCopyText, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const ok = await writeClipboard(shareText);
+    showToast(ok ? t.shareCopied : t.copyFailed);
+  };
+
+  // Global error escape hatch per robustness baseline
+  function showRecoveryBanner() {
+    const msgEl = el('resultMessage');
+    if (msgEl) {
+      msgEl.textContent = 'Unexpected error occurred. Try reloading or clearing saved inputs.';
+      msgEl.hidden = false;
+    }
+  }
+  window.addEventListener('error', showRecoveryBanner);
+  window.addEventListener('unhandledrejection', showRecoveryBanner);
+
+  applyStateToInputs();
+  translate();
+})();
+</script>
+</body>
+</html>

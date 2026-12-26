@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Korea Severance & Weekly Holiday Pay Calculator (퇴직금·주휴수당 검산기) — offline calculator for Korean statutory severance pay and 15h+ weekly holiday allowance.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Korea Severance & Weekly Holiday Pay">
+  <meta property="og:description" content="Offline calculator for South Korea statutory severance pay (퇴직금) and part-time weekly holiday allowance (주휴수당).">
+  <title>Korea Severance &amp; Holiday Pay</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Korea Severance &amp; Holiday Pay</strong>
+        <div class="meta-row" dir="ltr">
+          <small id="version"></small>
+          <small class="byline" data-text="metaSuffix">· Beta · by TaiOne · KR</small>
+        </div>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Calculator Mode">
+      <button id="tabSeverance" type="button" role="tab" aria-selected="true" aria-controls="panelSeverance" data-text="tabSeverance">Severance (퇴직금)</button>
+      <button id="tabHoliday" type="button" role="tab" aria-selected="false" aria-controls="panelHoliday" data-text="tabHoliday">Holiday Pay (주휴수당)</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelSeverance" class="card inputs-card" role="tabpanel" aria-labelledby="tabSeverance">
+        <div class="card-head">
+          <h1 class="section-title" data-text="sevSectionInputs">Severance Inputs</h1>
+          <span class="region-pill" data-text="regionBadge">South Korea Labor Standards</span>
+        </div>
+
+        <div class="field-grid two-col">
+          <label class="field">
+            <span data-text="startDate">Start date</span>
+            <input id="sevStart" type="date">
+          </label>
+          <label class="field">
+            <span data-text="endDate">Resignation date (day after last workday)</span>
+            <input id="sevEnd" type="date">
+          </label>
+        </div>
+        <p class="field-hint" data-text="dateHint"></p>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="wage3m">Last 3 months gross wages (KRW)</span>
+            <input id="sevWage3m" type="number" inputmode="numeric" min="0" step="10000" placeholder="9000000">
+            <small class="sub-hint" data-text="wage3mHint"></small>
+          </label>
+        </div>
+
+        <div class="field-grid two-col">
+          <label class="field">
+            <span data-text="annualBonus">Annual bonus (past 12 months)</span>
+            <input id="sevBonus" type="number" inputmode="numeric" min="0" step="10000" placeholder="0">
+            <small class="sub-hint" data-text="bonusHint"></small>
+          </label>
+          <label class="field">
+            <span data-text="annualLeavePay">Prior-year unused leave pay</span>
+            <input id="sevLeave" type="number" inputmode="numeric" min="0" step="10000" placeholder="0">
+            <small class="sub-hint" data-text="leaveHint"></small>
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="ordinaryDailyWage">1-day ordinary wage (optional check)</span>
+            <input id="sevOrdinary" type="number" inputmode="numeric" min="0" step="1000" placeholder="0">
+            <small class="sub-hint" data-text="ordinaryHint"></small>
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="sevHours15" type="checkbox" checked>
+          <span data-text="weeklyHours15Plus">Contractual hours >= 15h/week (4-week avg)</span>
+        </label>
+      </section>
+
+      <section id="panelHoliday" class="card inputs-card" role="tabpanel" aria-labelledby="tabHoliday" hidden>
+        <div class="card-head">
+          <h1 class="section-title" data-text="holSectionInputs">Weekly Holiday Pay Audit</h1>
+          <span class="region-pill" data-text="regionBadge">South Korea Labor Standards</span>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <div class="label-row">
+              <span data-text="hourlyWage">Hourly wage (KRW)</span>
+              <button id="applyMinWage" type="button" class="chip-btn" data-text="applyMinWage2026">2026 Min Wage ₩10,320</button>
+            </div>
+            <input id="holWage" type="number" inputmode="numeric" min="0" step="10" placeholder="10320">
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <div class="label-row">
+              <span data-text="weeklyHours">Contractual weekly hours</span>
+              <span class="chip-group">
+                <button id="preset15h" type="button" class="chip-btn" data-hours="15">15h</button>
+                <button id="preset20h" type="button" class="chip-btn" data-hours="20">20h</button>
+                <button id="preset40h" type="button" class="chip-btn" data-hours="40">40h</button>
+              </span>
+            </div>
+            <input id="holHours" type="number" inputmode="decimal" min="0" max="168" step="0.5" placeholder="20">
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="holAttendance" type="checkbox" checked>
+          <span data-text="fullAttendance">Full attendance on scheduled days</span>
+        </label>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="actualWeeklyPay">Actual weekly pay received (optional audit)</span>
+            <input id="holActualPaid" type="number" inputmode="numeric" min="0" step="1000" placeholder="">
+            <small class="sub-hint" data-text="actualPaidHint"></small>
+          </label>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-live="polite">
+        <div class="result-header">
+          <span id="resultLabel" class="result-label" data-text="sevResultLabel">Estimated Statutory Severance</span>
+          <div id="statusBadges" class="badges"></div>
+        </div>
+        <output id="primaryAmount" dir="ltr">0</output>
+        <p id="resultMessage" class="result-message" hidden></p>
+
+        <dl id="ledgerRows" class="ledger"></dl>
+
+        <div class="action-bar">
+          <div class="primary-actions">
+            <button id="copySummary" type="button" class="btn-primary" data-text="copySummary">Copy breakdown</button>
+            <button id="shareLink" type="button" class="btn-secondary" data-text="shareLink">Share link</button>
+          </div>
+          <div class="secondary-actions">
+            <button id="loadSample" type="button" class="btn-ghost" data-text="loadSample">Load sample</button>
+            <button id="reset" type="button" class="btn-danger-ghost" data-text="clear">Clear</button>
+          </div>
+        </div>
+
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-disclaimer" data-text="disclaimer"></p>
+    <h3 data-text="helpFormulaTitle">Statutory Formulas &amp; Basis</h3>
+    <p class="pre-line" data-text="helpFormulaBody"></p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="kr-severance-calc.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore TaiOne's other web apps ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=kr-severance-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
