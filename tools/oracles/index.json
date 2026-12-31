@@ -1,0 +1,691 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "kr-severance-calc",
+  "cases": [
+    {
+      "id": "KR-SEV-LAW-01-365D-3M",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC S1 MOEL",
+        "LAW-SPEC S2 Art.8"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2025-01-01",
+        "endDate": "2026-01-01",
+        "wage3m": "9200000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "365",
+        "lookbackDays": "92",
+        "eligible": true,
+        "avgDailyWage": "100000",
+        "appliedDailyWage": "100000",
+        "usedOrdinaryWage": false,
+        "statutorySeverance": "3000000"
+      },
+      "derivation": [
+        "Service span 2025-01-01 to 2026-01-01 (exclusive of resignation day) = 365 days, 1 full calendar year -> eligible",
+        "Lookback 2025-10-01 to 2026-01-01 = Oct(31) + Nov(30) + Dec(31) = 92 days",
+        "Daily avg wage = 9,200,000 / 92 = 100,000 KRW; severance = 100,000 * 30 * (365 / 365) = 3,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-LAW-02-364D-INELIGIBLE",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC S2 Art.8"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2025-01-02",
+        "endDate": "2026-01-01",
+        "wage3m": "9200000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "364",
+        "lookbackDays": "92",
+        "eligibleByTenure": false,
+        "eligible": false,
+        "provisionalSeverance": "2991781",
+        "statutorySeverance": "0"
+      },
+      "derivation": [
+        "Service span 2025-01-02 to 2026-01-01 = 364 days (< 1 year) -> ineligible",
+        "Statutory severance = 0 KRW; provisional pro-rata = round(100,000 * 30 * 364 / 365) = 2,991,781 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-LAW-03-730D-6M",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2024-01-01",
+      "sourceRefs": [
+        "LAW-SPEC S1 MOEL",
+        "LAW-SPEC S2 Art.8"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2022-01-01",
+        "endDate": "2024-01-01",
+        "wage3m": "9200000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "730",
+        "lookbackDays": "92",
+        "eligible": true,
+        "avgDailyWage": "100000",
+        "statutorySeverance": "6000000"
+      },
+      "derivation": [
+        "Service span 2022-01-01 to 2024-01-01 = 365 + 365 = 730 days (no leap day)",
+        "Lookback 2023-10-01 to 2024-01-01 = 92 days; daily avg = 100,000 KRW",
+        "Severance = 100,000 * 30 * (730 / 365) = 6,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-LAW-04-ORDINARY-FLOOR",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC S1 MOEL",
+        "Labor Standards Act Art. 2(2)"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2025-01-01",
+        "endDate": "2026-01-01",
+        "wage3m": "7360000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "100000",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "365",
+        "lookbackDays": "92",
+        "avgDailyWage": "80000",
+        "ordinaryDailyWage": "100000",
+        "usedOrdinaryWage": true,
+        "appliedDailyWage": "100000",
+        "statutorySeverance": "3000000"
+      },
+      "derivation": [
+        "Daily avg wage = 7,360,000 / 92 = 80,000 KRW < 1-day ordinary wage 100,000 KRW",
+        "Ordinary wage floor applies: 100,000 * 30 * (365 / 365) = 3,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-LAW-05-1095D-90D-13M5",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2023-03-01",
+      "sourceRefs": [
+        "LAW-SPEC S1 MOEL",
+        "LAW-SPEC S2 Art.8"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2020-03-01",
+        "endDate": "2023-03-01",
+        "wage3m": "13500000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "1095",
+        "lookbackDays": "90",
+        "eligible": true,
+        "avgDailyWage": "150000",
+        "statutorySeverance": "13500000"
+      },
+      "derivation": [
+        "Service span 2020-03-01 to 2023-03-01 = 365 * 3 = 1,095 days",
+        "Lookback 2022-12-01 to 2023-03-01 = Dec(31) + Jan(31) + Feb(28) = 90 days",
+        "Daily avg = 13,500,000 / 90 = 150,000 KRW; severance = 150,000 * 30 * (1095 / 365) = 13,500,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-BONUS-LEAVE-PRORATE",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC S1 MOEL",
+        "kr-severance-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2025-01-01",
+        "endDate": "2026-01-01",
+        "wage3m": "9000000",
+        "annualBonus": "2400000",
+        "annualLeavePay": "300000",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "365",
+        "lookbackDays": "92",
+        "proratedBonus": "600000",
+        "proratedLeave": "75000",
+        "total3mCompensation": "9675000",
+        "avgDailyWage": "105163",
+        "statutorySeverance": "3154891"
+      },
+      "derivation": [
+        "Prorated bonus = 2,400,000 * 3/12 = 600,000 KRW; prorated unused leave = 300,000 * 3/12 = 75,000 KRW",
+        "Total 3m compensation = 9,000,000 + 600,000 + 75,000 = 9,675,000 KRW over 92 days",
+        "Daily avg = round(9,675,000 / 92) = 105,163 KRW; severance = round(9,675,000 * 30 / 92) = 3,154,891 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-LEAP-365D-INELIGIBLE",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2024-12-31",
+      "sourceRefs": [
+        "LAW-SPEC S2 Art.8",
+        "kr-severance-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2024-01-01",
+        "endDate": "2024-12-31",
+        "wage3m": "9000000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "365",
+        "lookbackDays": "92",
+        "eligibleByTenure": false,
+        "eligible": false,
+        "statutorySeverance": "0"
+      },
+      "derivation": [
+        "2024 is a leap year: 2024-01-01 to 2024-12-31 covers 365 days but ends before 2025-01-01 1-year anniversary",
+        "Completed calendar years = 0 -> eligibleByTenure = false -> statutory severance = 0 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-MONTHEND-MAY31-FEB28",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-05-31",
+      "sourceRefs": [
+        "LAW-SPEC S1 MOEL",
+        "kr-severance-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2024-05-01",
+        "endDate": "2026-05-31",
+        "wage3m": "9200000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": true
+      },
+      "expected": {
+        "serviceDays": "760",
+        "lookbackDays": "92",
+        "eligible": true,
+        "avgDailyWage": "100000",
+        "statutorySeverance": "6246575"
+      },
+      "derivation": [
+        "May 31 minus 3 calendar months clamps to 2026-02-28 (non-leap year)",
+        "Lookback 2026-02-28 to 2026-05-31 = 1 + 31 + 30 + 30 = 92 days; service = 730 + 30 = 760 days",
+        "Severance = round(100,000 * 30 * 760 / 365) = round(6,246,575.342...) = 6,246,575 KRW"
+      ]
+    },
+    {
+      "id": "KR-SEV-SHORT-HOURS-INELIGIBLE",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC S2 Art.8"
+      ],
+      "input": {
+        "mode": "severance",
+        "startDate": "2025-01-01",
+        "endDate": "2026-01-01",
+        "wage3m": "4500000",
+        "annualBonus": "0",
+        "annualLeavePay": "0",
+        "ordinaryDailyWage": "0",
+        "weeklyHours15Plus": false
+      },
+      "expected": {
+        "serviceDays": "365",
+        "eligibleByTenure": true,
+        "eligibleByHours": false,
+        "eligible": false,
+        "statutorySeverance": "0"
+      },
+      "derivation": [
+        "Under 15 contractual weekly hours (4-week avg) -> excluded from statutory severance despite 365 service days"
+      ]
+    },
+    {
+      "id": "KR-HOL-20H-MINWAGE-SHORTFALL",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor Standards Act weekly holiday pay",
+        "2026 MOEL minimum wage 10,320 KRW/hr"
+      ],
+      "input": {
+        "mode": "holiday",
+        "hourlyWage": "10320",
+        "weeklyHours": "20",
+        "fullAttendance": true,
+        "hasActualWeeklyPay": true,
+        "actualWeeklyPay": "215000"
+      },
+      "expected": {
+        "holEligible": true,
+        "holidayHoursHundredths": "400",
+        "baseWeeklyPay": "206400",
+        "holidayPay": "41280",
+        "statutoryWeeklyTotal": "247680",
+        "effectiveHourly": "12384",
+        "belowMinWage": false,
+        "underpaid": true,
+        "shortfall": "32680",
+        "monthlyHolidayEstimate": "179371",
+        "monthlyShortfallEstimate": "142002"
+      },
+      "derivation": [
+        "20h >= 15h with full attendance -> holiday hours = (20/40)*8 = 4.00h (400 hundredths)",
+        "Base = 10,320 * 20 = 206,400 KRW; holiday pay = 10,320 * 4 = 41,280 KRW; total = 247,680 KRW",
+        "Actual 215,000 - 247,680 = -32,680 KRW shortfall; monthly = round(32,680 * 365/84) = 142,002 KRW"
+      ]
+    },
+    {
+      "id": "KR-HOL-44H-CAPPED-8H",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor Standards Act weekly holiday pay 8h cap"
+      ],
+      "input": {
+        "mode": "holiday",
+        "hourlyWage": "11000",
+        "weeklyHours": "44",
+        "fullAttendance": true,
+        "hasActualWeeklyPay": false,
+        "actualWeeklyPay": "0"
+      },
+      "expected": {
+        "holEligible": true,
+        "holidayHoursHundredths": "800",
+        "baseWeeklyPay": "484000",
+        "holidayPay": "88000",
+        "statutoryWeeklyTotal": "572000",
+        "effectiveHourly": "13000"
+      },
+      "derivation": [
+        "44h capped at 40h -> holiday hours = (40/40)*8 = 8.00h max",
+        "Base = 11,000 * 44 = 484,000 KRW; holiday pay = 11,000 * 8 = 88,000 KRW; total = 572,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-HOL-14H5-UNDER15",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor Standards Act 15h threshold"
+      ],
+      "input": {
+        "mode": "holiday",
+        "hourlyWage": "10320",
+        "weeklyHours": "14.5",
+        "fullAttendance": true,
+        "hasActualWeeklyPay": false,
+        "actualWeeklyPay": "0"
+      },
+      "expected": {
+        "holEligibleHours": false,
+        "holEligible": false,
+        "holidayHoursHundredths": "0",
+        "baseWeeklyPay": "149640",
+        "holidayPay": "0",
+        "statutoryWeeklyTotal": "149640"
+      },
+      "derivation": [
+        "14.5h < 15h -> no statutory weekly holiday pay (0h); base = 10,320 * 14.5 = 149,640 KRW"
+      ]
+    },
+    {
+      "id": "KR-HOL-BELOW-MINWAGE-15H",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "2026 MOEL minimum wage 10,320 KRW/hr"
+      ],
+      "input": {
+        "mode": "holiday",
+        "hourlyWage": "9800",
+        "weeklyHours": "15",
+        "fullAttendance": true,
+        "hasActualWeeklyPay": false,
+        "actualWeeklyPay": "0"
+      },
+      "expected": {
+        "belowMinWage": true,
+        "minWageGapPerHour": "520",
+        "holidayHoursHundredths": "300",
+        "statutoryWeeklyTotal": "176400",
+        "minWageStatutoryTotal": "185760"
+      },
+      "derivation": [
+        "9,800 < 10,320 -> gap 520 KRW/hr; 15h week grants 3h holiday pay (18h total)",
+        "Contract total = 18 * 9,800 = 176,400 KRW; 2026 min-wage benchmark = 18 * 10,320 = 185,760 KRW"
+      ]
+    },
+    {
+      "id": "KR-HOL-IEEE754-HALF-TIE-FIX",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-retirement-act-2022-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor Standards Act weekly holiday pay exact HALF_UP rounding"
+      ],
+      "input": {
+        "mode": "holiday",
+        "hourlyWage": "148025",
+        "weeklyHours": "19.9",
+        "fullAttendance": true,
+        "hasActualWeeklyPay": true,
+        "actualWeeklyPay": "2973949"
+      },
+      "expected": {
+        "holEligible": true,
+        "holidayHoursHundredths": "398",
+        "baseWeeklyPay": "2945698",
+        "holidayPay": "589140",
+        "statutoryWeeklyTotal": "3534838",
+        "shortfall": "560889"
+      },
+      "derivation": [
+        "Exact rational base pay: 148,025 * 19.9 = 2,945,697.5 -> HALF_UP rounds to 2,945,698 KRW",
+        "Exact rational holiday pay: 148,025 * (19.9/40)*8 = 148,025 * 3.98 = 589,139.5 -> HALF_UP rounds to 589,140 KRW (fixes legacy IEEE-754 589,139.4999999999 truncation)",
+        "Statutory total = 2,945,698 + 589,140 = 3,534,838 KRW; shortfall vs 2,973,949 = 560,889 KRW"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "KR-SEV-AMOUNT-001: Whole non-negative KRW up to 1,000,000,000,000 rejecting fractions, negatives and malformed separators",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "1000000000000",
+      "grouped": [
+        "1,000",
+        null
+      ],
+      "extra": [
+        [
+          "9200000",
+          9200000
+        ],
+        [
+          "1.5",
+          null
+        ],
+        [
+          "1,5",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1000000000000",
+          1000000000000
+        ],
+        [
+          "1000000000001",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "wage3mField": {
+        "basis": "KR-SEV-FIELD-WAGE3M-001: Invalid wage3m retracts statutorySeverance and recovers cleanly",
+        "field": "wage3m",
+        "outputId": "statutorySeverance",
+        "evaluationDate": "2026-01-01",
+        "valid": [
+          "9000000",
+          6317951
+        ],
+        "cases": [
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "1,000",
+            null
+          ],
+          [
+            "1000000000001",
+            null
+          ],
+          [
+            "0",
+            440787
+          ],
+          [
+            "9000000",
+            6317951
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "tenureOneYearBoundary": {
+        "basis": "KR-SEV-ART8-1YR-THRESHOLD: Statutory severance eligibility requires >= 1 completed calendar year",
+        "field": "startDate",
+        "outputId": "statutorySeverance",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "mode": "severance",
+            "startDate": "2025-01-02",
+            "endDate": "2026-01-01",
+            "wage3m": "9200000",
+            "annualBonus": "0",
+            "annualLeavePay": "0",
+            "ordinaryDailyWage": "0"
+          },
+          0
+        ],
+        "at": [
+          {
+            "mode": "severance",
+            "startDate": "2025-01-01",
+            "endDate": "2026-01-01",
+            "wage3m": "9200000",
+            "annualBonus": "0",
+            "annualLeavePay": "0",
+            "ordinaryDailyWage": "0"
+          },
+          3000000
+        ],
+        "after": [
+          {
+            "mode": "severance",
+            "startDate": "2024-12-31",
+            "endDate": "2026-01-01",
+            "wage3m": "9200000",
+            "annualBonus": "0",
+            "annualLeavePay": "0",
+            "ordinaryDailyWage": "0"
+          },
+          3008219
+        ]
+      },
+      "ordinaryWageFloorBoundary": {
+        "basis": "KR-LSA-ORDINARY-FLOOR: 1-day ordinary wage overrides daily average wage only when strictly higher",
+        "field": "ordinaryDailyWage",
+        "outputId": "statutorySeverance",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "mode": "severance",
+            "startDate": "2025-01-01",
+            "endDate": "2026-01-01",
+            "wage3m": "9200000",
+            "annualBonus": "0",
+            "annualLeavePay": "0",
+            "ordinaryDailyWage": "99999"
+          },
+          3000000
+        ],
+        "at": [
+          {
+            "mode": "severance",
+            "startDate": "2025-01-01",
+            "endDate": "2026-01-01",
+            "wage3m": "9200000",
+            "annualBonus": "0",
+            "annualLeavePay": "0",
+            "ordinaryDailyWage": "100000"
+          },
+          3000000
+        ],
+        "after": [
+          {
+            "mode": "severance",
+            "startDate": "2025-01-01",
+            "endDate": "2026-01-01",
+            "wage3m": "9200000",
+            "annualBonus": "0",
+            "annualLeavePay": "0",
+            "ordinaryDailyWage": "100001"
+          },
+          3000030
+        ]
+      },
+      "holiday15hBoundary": {
+        "basis": "KR-LSA-HOLIDAY-15H-THRESHOLD: Weekly holiday allowance starts at 15.00 contractual weekly hours",
+        "field": "weeklyHours",
+        "outputId": "holidayPay",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "mode": "holiday",
+            "hourlyWage": "10320",
+            "weeklyHours": "14.99",
+            "fullAttendance": true
+          },
+          0
+        ],
+        "at": [
+          {
+            "mode": "holiday",
+            "hourlyWage": "10320",
+            "weeklyHours": "15",
+            "fullAttendance": true
+          },
+          30960
+        ],
+        "after": [
+          {
+            "mode": "holiday",
+            "hourlyWage": "10320",
+            "weeklyHours": "15.5",
+            "fullAttendance": true
+          },
+          31992
+        ]
+      },
+      "holiday40hCapBoundary": {
+        "basis": "KR-LSA-HOLIDAY-40H-CAP: Weekly holiday allowance caps at 8 paid hours (40h/week)",
+        "field": "weeklyHours",
+        "outputId": "holidayPay",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "mode": "holiday",
+            "hourlyWage": "10320",
+            "weeklyHours": "39.5",
+            "fullAttendance": true
+          },
+          81528
+        ],
+        "at": [
+          {
+            "mode": "holiday",
+            "hourlyWage": "10320",
+            "weeklyHours": "40",
+            "fullAttendance": true
+          },
+          82560
+        ],
+        "after": [
+          {
+            "mode": "holiday",
+            "hourlyWage": "10320",
+            "weeklyHours": "40.5",
+            "fullAttendance": true
+          },
+          82560
+        ]
+      }
+    }
+  }
+}

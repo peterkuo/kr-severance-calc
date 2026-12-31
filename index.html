@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="KR" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -35,15 +37,24 @@
         </div>
       </div>
       <div class="top-controls">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
+    <p id="lawReviewNotice" class="law-review-banner" role="status" hidden></p>
+
     <nav class="mode-tabs" role="tablist" aria-label="Calculator Mode">
-      <button id="tabSeverance" type="button" role="tab" aria-selected="true" aria-controls="panelSeverance" data-text="tabSeverance">Severance (퇴직금)</button>
-      <button id="tabHoliday" type="button" role="tab" aria-selected="false" aria-controls="panelHoliday" data-text="tabHoliday">Holiday Pay (주휴수당)</button>
+      <button id="tabSeverance" type="button" role="tab" aria-selected="true" aria-controls="panelSeverance" data-text="tabSeveranceShort">Severance (퇴직)</button>
+      <button id="tabHoliday" type="button" role="tab" aria-selected="false" aria-controls="panelHoliday" data-text="tabHolidayShort">Holiday (주휴)</button>
     </nav>
+
+    <button id="mobileKpiStrip" type="button" class="mobile-kpi-strip" aria-controls="resultCard">
+      <span class="mobile-kpi-meta">
+        <span id="mobileKpiLabel" class="mobile-kpi-label" data-text="sevResultLabel">Estimated Statutory Severance</span>
+        <span class="mobile-kpi-cta" data-text="mobileResultCta">See breakdown</span>
+      </span>
+      <strong id="mobileKpiAmount" class="mobile-kpi-amount" dir="ltr">0</strong>
+    </button>
 
     <div class="workspace">
       <section id="panelSeverance" class="card inputs-card" role="tabpanel" aria-labelledby="tabSeverance">
@@ -52,35 +63,36 @@
           <span class="region-pill" data-text="regionBadge">South Korea Labor Standards</span>
         </div>
 
-        <div class="field-grid two-col">
+        <div class="field-grid two-col date-row">
           <label class="field">
             <span data-text="startDate">Start date</span>
-            <input id="sevStart" type="date">
+            <input id="sevStart" type="date" size="1">
           </label>
           <label class="field">
             <span data-text="endDate">Resignation date (day after last workday)</span>
-            <input id="sevEnd" type="date">
+            <input id="sevEnd" type="date" size="1">
           </label>
         </div>
+        <small id="sevDateError" class="field-error" role="alert" hidden></small>
         <p class="field-hint" data-text="dateHint"></p>
 
         <div class="field-grid">
           <label class="field">
             <span data-text="wage3m">Last 3 months gross wages (KRW)</span>
-            <input id="sevWage3m" type="number" inputmode="numeric" min="0" step="10000" placeholder="9000000">
+            <input id="sevWage3m" type="number" size="1" inputmode="numeric" min="0" step="10000" placeholder="9000000">
             <small class="sub-hint" data-text="wage3mHint"></small>
           </label>
         </div>
 
-        <div class="field-grid two-col">
+        <div class="field-grid two-col date-row">
           <label class="field">
             <span data-text="annualBonus">Annual bonus (past 12 months)</span>
-            <input id="sevBonus" type="number" inputmode="numeric" min="0" step="10000" placeholder="0">
+            <input id="sevBonus" type="number" size="1" inputmode="numeric" min="0" step="10000" placeholder="0">
             <small class="sub-hint" data-text="bonusHint"></small>
           </label>
           <label class="field">
             <span data-text="annualLeavePay">Prior-year unused leave pay</span>
-            <input id="sevLeave" type="number" inputmode="numeric" min="0" step="10000" placeholder="0">
+            <input id="sevLeave" type="number" size="1" inputmode="numeric" min="0" step="10000" placeholder="0">
             <small class="sub-hint" data-text="leaveHint"></small>
           </label>
         </div>
@@ -88,7 +100,7 @@
         <div class="field-grid">
           <label class="field">
             <span data-text="ordinaryDailyWage">1-day ordinary wage (optional check)</span>
-            <input id="sevOrdinary" type="number" inputmode="numeric" min="0" step="1000" placeholder="0">
+            <input id="sevOrdinary" type="number" size="1" inputmode="numeric" min="0" step="1000" placeholder="0">
             <small class="sub-hint" data-text="ordinaryHint"></small>
           </label>
         </div>
@@ -111,7 +123,8 @@
               <span data-text="hourlyWage">Hourly wage (KRW)</span>
               <button id="applyMinWage" type="button" class="chip-btn" data-text="applyMinWage2026">2026 Min Wage ₩10,320</button>
             </div>
-            <input id="holWage" type="number" inputmode="numeric" min="0" step="10" placeholder="10320">
+            <input id="holWage" type="number" size="1" inputmode="numeric" min="0" step="10" placeholder="10320">
+            <small id="holWageError" class="field-error" role="alert" hidden></small>
           </label>
         </div>
 
@@ -125,7 +138,8 @@
                 <button id="preset40h" type="button" class="chip-btn" data-hours="40">40h</button>
               </span>
             </div>
-            <input id="holHours" type="number" inputmode="decimal" min="0" max="168" step="0.5" placeholder="20">
+            <input id="holHours" type="number" size="1" inputmode="decimal" min="0" max="168" step="0.5" placeholder="20">
+            <small id="holHoursError" class="field-error" role="alert" hidden></small>
           </label>
         </div>
 
@@ -137,13 +151,13 @@
         <div class="field-grid">
           <label class="field">
             <span data-text="actualWeeklyPay">Actual weekly pay received (optional audit)</span>
-            <input id="holActualPaid" type="number" inputmode="numeric" min="0" step="1000" placeholder="">
+            <input id="holActualPaid" type="number" size="1" inputmode="numeric" min="0" step="1000" placeholder="">
             <small class="sub-hint" data-text="actualPaidHint"></small>
           </label>
         </div>
       </section>
 
-      <section class="card result-card" aria-live="polite">
+      <section id="resultCard" class="card result-card" aria-live="polite">
         <div class="result-header">
           <span id="resultLabel" class="result-label" data-text="sevResultLabel">Estimated Statutory Severance</span>
           <div id="statusBadges" class="badges"></div>
@@ -174,6 +188,7 @@
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" type="submit" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
     <p class="dialog-disclaimer" data-text="disclaimer"></p>
     <h3 data-text="helpFormulaTitle">Statutory Formulas &amp; Basis</h3>
     <p class="pre-line" data-text="helpFormulaBody"></p>
@@ -201,7 +216,7 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore TaiOne's other web apps ↗</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore TaiOne's other web apps ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=kr-severance-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>

@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "KR-SEV-AMOUNT-001: Whole non-negative KRW up to 1,000,000,000,000 rejecting fractions, negatives and malformed separators",
+      "regional": true
+    },
+    "wage3mField": {
+      "kind": "field",
+      "basis": "KR-SEV-FIELD-WAGE3M-001: Invalid wage3m retracts statutorySeverance and recovers cleanly",
+      "regional": true
+    },
+    "tenureOneYearBoundary": {
+      "kind": "boundary",
+      "basis": "KR-SEV-ART8-1YR-THRESHOLD: Statutory severance eligibility requires >= 1 completed calendar year",
+      "regional": true
+    },
+    "ordinaryWageFloorBoundary": {
+      "kind": "boundary",
+      "basis": "KR-LSA-ORDINARY-FLOOR: 1-day ordinary wage overrides daily average wage only when strictly higher",
+      "regional": true
+    },
+    "holiday15hBoundary": {
+      "kind": "boundary",
+      "basis": "KR-LSA-HOLIDAY-15H-THRESHOLD: Weekly holiday allowance starts at 15.00 contractual weekly hours",
+      "regional": true
+    },
+    "holiday40hCapBoundary": {
+      "kind": "boundary",
+      "basis": "KR-LSA-HOLIDAY-40H-CAP: Weekly holiday allowance caps at 8 paid hours (40h/week)",
+      "regional": true
+    }
+  }
+}

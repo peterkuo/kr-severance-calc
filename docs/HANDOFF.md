@@ -102,3 +102,44 @@ node tools/publish-app.mjs kr-severance-calc --publish --queue
 - **公關佇列**：已透過 `publish-app.mjs kr-severance-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選增量
+
+phase6 wave5 KR-SEVERANCE-CALC-P3-001 負工時提示遠離編輯欄 local_candidate。Chrome 網頁、離線與邊界恢復證據見 _codex-review/lifecycle-20261229/phase6/wave5/T4/kr-severance-calc.json。保留既有工作，未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、11 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/kr-severance-calc.json。未提交、發布或獨立驗收。
+
+
+## 本機封存相容補驗 v003（未提交、未發布）
+只在檢查 v002 時辨認原目錄連結，封存內容保留舊標記。現版需唯一 moreApps。證據見工作區 _codex-review/lifecycle-20261229/phase9/cross-archive/kr-severance-calc/evidence.json。
+
+## v003 A 軌 `calculator-kit` 同位取代紀錄（2027-01-01）
+
+- **三方基準核對**：
+  - ① 線上正式版（`origin/main`）：`8ccecdf`（`version.js` 為 `v002`）。
+  - ② 本機工作樹（併入保留）：`fe4b1b3`（`docs/LAW-SPEC.md` R0-VERIFIED）＋未提交 `v003` 增量（`data-region="KR"`、R100 `#language` 入 `?`、`#moreApps`、`v002` 封存相容、`copyWithSelection`、`#holHoursError`、R170 `minmax(0,1fr)`、`docs/REVIEW.md`）。
+  - ③ `calculator-kit` 候選版：依 `docs/LAW-SPEC.md` 撰寫 `tools/calculator-kit/descriptor.json` 與獨立 `tools/oracles/index.json`（14 筆獨立案例），透過 `regional-calc.mjs --upgrade` 編譯產出 16 份單庫自給自足檔案，`calc.js` 轉為 100% 單引擎配接層（零公式重複）。
+- **版號**：維持相對 `origin/main` (`v002`) 正常進版後之 `v003`（`offline.html` 已同步重建）。
+- **法規與跨年分離**：保留 `docs/LAW-SPEC.md` 既有 R0-VERIFIED 適用窗 `2022-04-14 ~ 2026-12-31` 與 `reviewDue: 2027-01-01`（不因換代自動順延）；已匯出 `LAW_META` 並接入 `checkReviewDue()` 低調黃色警示條（`#lawReviewNotice`，維持開放試算，符合 R130/R196）。
+- **Parity Matrix（零功能閹割）**：
+  1. 身分／PWA／`data-region="KR"`／Beta／`ko+en`＋18 語目錄名：`preserved`
+  2. 退직금（MOEL 隔日規則、89–92 日曆天、獎金與未休年假 `3/12`、1 日 통상임금 擇優、滿 1 年與閏年 365 天檢核、週 15h）：`preserved` / `improved`（BigInt DAG 精算）
+  3. 주휴수당（15h 門檻、40h/8h 上限、滿勤、2026 最低時薪 `10,320원`、實領差額稽核、`365/84` 月換算）：`corrected`（修復舊版 IEEE-754 浮點反例 `KR-HOL-IEEE754-HALF-TIE-FIX`：`148,025 × 19.9h` 舊版 `589,139` → 精確 `HALF_UP` `589,140원`）
+  4. 複製／分享連結（`#` 參數讀取相容與輸出、`copyWithSelection` 備援）、Load sample、Clear＋4.2s `popover="manual"` Toast Undo：`preserved`
+  5. `kr-severance-calc.language`、`kr-severance-calc.state.v1` 無損遷移至 `state.v2`（雙寫無損 `v1` 鏡像、損毀/未來版保護）：`improved`
+  6. 就地欄位錯誤與原子撤回（`#holHoursError`、`#holWageError`、`#sevDateError`、`—`、禁用複製／分享，收口 `KR-SEVERANCE-CALC-P3-001`）：`improved`
+  7. 離線單檔 `offline.html`、SW 雙快取（已加入 `calc-kit.js`、`calc-descriptor.js`）、`v002` `#otherApps` 封存相容：`preserved`
+  8. 雙端排版打磨（桌機 `1280×800` 兩組雙欄輸入對齊、單列動作鈕、`723 days` / `91 days` 分行間距；手機 `390×844` 頂列 `44px`、單行分頁 `44px`、頂部精簡 KPI 條零省略號、`0` 個小於 44px 按鈕）：`improved`
+- **隱私口徑備註**：`descriptor.json` 依 default-deny 僅將結構／日期／工時欄位列為 `public` `shareFields`（薪資欄位列 `private`）；既有 UI `#shareLink` 為維持「零功能閹割」與歷史連結相容保留原 `buildShareUrl()`（純本機 `#` fragment，不上傳），日後若需移除薪資參數須經真人拍板。
+- **待補提醒**：`docs/LAW-SPEC.md` 目前僅含法定 `퇴직금`（Art. 8）條文，建議下輪法規書擴充補入 `주휴수당` 與 2027 年最新最低時薪查證（已透過 `audit.mjs submit` 提案紀錄，不影響本輪 R0-VERIFIED）。
+- **驗收結果（全綠）**：
+  - `node tools/check-law-spec.mjs kr-severance-calc --require-r0-verified`：PASS（`R0-VERIFIED`）
+  - 三方對拍（舊引擎 × 新引擎 × 14 筆獨立 Oracle）：**2,513 組**、`matched: 2512`、`legacyBugsFixed: 1`、`regressions: 0`、`bothWrong: 0`、`unresolved: 0`、`invariantFailures: 0`（7,539/7,539 不變量通過）
+  - 故意破壞突變測試（M01–M14）：**14/14 全攔截**
+  - 雙向遷移與回退演練（`v1 → v2 → 編輯 → 回退 v1 → 編輯 → 再升 v2`）：**PASS**（另通過真瀏覽器 `localStorage` 遷移實測）
+  - `node --test tools/verify.mjs`：PASS（21/21）
+  - `node tools/verify-calc-app.mjs kr-severance-calc --require-law-spec --smoke`：PASS（`oracleCount: 14`、`r230Checks: 6`、`stability-lint --strict`: **0 error / 0 warn**、`stability-smoke`: **8/8 gates**）
+  - CDP 多視窗截圖零溢位（`1280×800`、`390×844`、`844×390`、`offline 1280×800`、`print A4`）＋互動實測全過（`-1` 撤回與恢復、`14/15h`、`148025×19.9h → ₩3,534,838`、`ko` 切換、離線 `file://`、舊 `#hash` 相容）；內部評審團 2.1 自評 **93–94 / 100（0 P0 / 0 P1）**。
+- **待同步共用庫提示**：依本輪禁區未改動 `webapp-kit/tools/regional-inventory.json`，建議總控於合批時同步 `kr-severance-calc` 為 `engine: "calculator-kit"`、`currentVersion: "v003"`。

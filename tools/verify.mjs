@@ -43,7 +43,7 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = html
     .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
-    .replace(/<a id="otherApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
@@ -479,4 +479,83 @@ test('weekly holiday allowance audit handles 15h threshold, 40h cap, 2026 min wa
   assert.equal(lowWage.belowMinWage, true);
   assert.equal(lowWage.minWageGapPerHour, 520);
   assert.equal(lowWage.minWageStatutoryTotal, 185760); // 18h * 10,320
+
+  // Exact HALF_UP rounding fixes legacy IEEE-754 float truncation (148,025 * 3.98 = 589,139.5 -> 589,140)
+  const exactTie = calc.auditHolidayPay({
+    hourlyWage: 148025,
+    weeklyHours: 19.9,
+    fullAttendance: true,
+    actualWeeklyPay: 2973949
+  });
+  assert.equal(exactTie.holidayPay, 589140);
+  assert.equal(exactTie.statutoryWeeklyTotal, 3534838);
+  assert.equal(exactTie.paidAudit.shortfall, 560889);
+
+  // Invalid negative / zero / missing hours or wage retract cleanly
+  assert.equal(calc.auditHolidayPay({ hourlyWage: 10320, weeklyHours: -1 }).valid, false);
+  assert.equal(calc.auditHolidayPay({ hourlyWage: 10320, weeklyHours: 0 }).valid, false);
+  assert.equal(calc.auditHolidayPay({ hourlyWage: -500, weeklyHours: 20 }).valid, false);
+});
+
+test('LAW_META, reviewDue check and non-destructive v1 -> v2 storage migration + rollback', () => {
+  assert.equal(calc.LAW_META.region, 'KR');
+  assert.equal(calc.LAW_META.taxYear, 2026);
+  assert.equal(calc.LAW_META.effectiveFrom, '2022-04-14');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-01');
+  assert.equal(calc.checkReviewDue(new Date('2026-12-31T00:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-01T00:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-02T00:00:00Z')).due, true);
+
+  const mem = new Map();
+  const store = {
+    getItem: k => mem.has(k) ? mem.get(k) : null,
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k)
+  };
+  const v1Seed = {
+    schemaVersion: 1,
+    tab: 'holiday',
+    severance: {
+      startDate: '2024-03-01',
+      endDate: '2026-03-01',
+      wage3m: '10500000',
+      annualBonus: '1200000',
+      annualLeavePay: '200000',
+      ordinaryDailyWage: '95000',
+      weeklyHours15Plus: true
+    },
+    holiday: {
+      hourlyWage: '12000',
+      weeklyHours: '25',
+      fullAttendance: true,
+      actualWeeklyPay: '320000'
+    }
+  };
+  store.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify(v1Seed));
+  const m1 = calc.migrateAndLoadState(store);
+  assert.equal(m1.status, 'migrated');
+  assert.equal(m1.state.schemaVersion, 2);
+  assert.equal(m1.state.holiday.hourlyWage, '12000');
+
+  // Edit in v2 -> dual-writes lossless v1 mirror -> simulate rollback -> edit in v1 -> re-upgrade
+  const editedV2 = { ...m1.state, holiday: { ...m1.state.holiday, hourlyWage: '13500' } };
+  assert.equal(calc.saveStateDualWrite(store, editedV2), true);
+  assert.equal(JSON.parse(store.getItem(calc.STORAGE_KEYS.stateV1)).holiday.hourlyWage, '13500');
+  store.removeItem(calc.STORAGE_KEYS.stateV2);
+  const rolledBack = JSON.parse(store.getItem(calc.STORAGE_KEYS.stateV1));
+  rolledBack.severance.wage3m = '11100000';
+  store.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify(rolledBack));
+  const m2 = calc.migrateAndLoadState(store);
+  assert.equal(m2.status, 'migrated');
+  assert.equal(m2.state.holiday.hourlyWage, '13500');
+  assert.equal(m2.state.severance.wage3m, '11100000');
+
+  // Corrupt v2 and future schema v2 are preserved untouched
+  store.setItem(calc.STORAGE_KEYS.stateV2, '{corrupt');
+  assert.equal(calc.migrateAndLoadState(store).status, 'corrupt-v2-preserved');
+  assert.equal(store.getItem(calc.STORAGE_KEYS.stateV2), '{corrupt');
+  const futurePayload = JSON.stringify({ schemaVersion: 99, tab: 'severance' });
+  store.setItem(calc.STORAGE_KEYS.stateV2, futurePayload);
+  assert.equal(calc.migrateAndLoadState(store).status, 'unsupported-future-schema-preserved');
+  assert.equal(store.getItem(calc.STORAGE_KEYS.stateV2), futurePayload);
 });

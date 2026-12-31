@@ -2,48 +2,14 @@
 
 (() => {
   const el = id => document.getElementById(id);
-  const LANG_KEY = 'kr-severance-calc.language';
-  const STATE_KEY = 'kr-severance-calc.state.v1';
-  const SCHEMA_VERSION = 1;
+  const calc = window.KrPayCalc;
+  const LANG_KEY = calc.STORAGE_KEYS.lang;
+  const SCHEMA_VERSION = 2;
 
-  const SAMPLE_STATE = {
-    schemaVersion: SCHEMA_VERSION,
-    tab: 'severance',
-    severance: {
-      startDate: '2025-01-02',
-      endDate: '2026-12-26',
-      wage3m: '9000000',
-      annualBonus: '2400000',
-      annualLeavePay: '300000',
-      ordinaryDailyWage: '',
-      weeklyHours15Plus: true
-    },
-    holiday: {
-      hourlyWage: '10320',
-      weeklyHours: '20',
-      fullAttendance: true,
-      actualWeeklyPay: '215000'
-    }
-  };
-
-  const EMPTY_STATE = {
-    schemaVersion: SCHEMA_VERSION,
-    tab: 'severance',
-    severance: {
-      startDate: '2025-01-02',
-      endDate: '2026-12-26',
-      wage3m: '',
-      annualBonus: '',
-      annualLeavePay: '',
-      ordinaryDailyWage: '',
-      weeklyHours15Plus: true
-    },
-    holiday: {
-      hourlyWage: '10320',
-      weeklyHours: '',
-      fullAttendance: true,
-      actualWeeklyPay: ''
-    }
+  const storageAdapter = {
+    getItem: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    setItem: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+    removeItem: k => { try { localStorage.removeItem(k); } catch {} }
   };
 
   function clone(obj) {
@@ -55,42 +21,18 @@
     return String(v).slice(0, maxLen);
   }
 
-  function normalizeState(raw) {
-    const base = clone(SAMPLE_STATE);
-    if (!raw || typeof raw !== 'object') return base;
-    if (raw.tab === 'severance' || raw.tab === 'holiday') base.tab = raw.tab;
-    if (raw.severance && typeof raw.severance === 'object') {
-      const s = raw.severance;
-      if (window.KrPayCalc.parseISODate(s.startDate) !== null) base.severance.startDate = s.startDate;
-      if (window.KrPayCalc.parseISODate(s.endDate) !== null) base.severance.endDate = s.endDate;
-      if (s.wage3m !== undefined) base.severance.wage3m = sanitizeTextField(s.wage3m);
-      if (s.annualBonus !== undefined) base.severance.annualBonus = sanitizeTextField(s.annualBonus);
-      if (s.annualLeavePay !== undefined) base.severance.annualLeavePay = sanitizeTextField(s.annualLeavePay);
-      if (s.ordinaryDailyWage !== undefined) base.severance.ordinaryDailyWage = sanitizeTextField(s.ordinaryDailyWage);
-      if (typeof s.weeklyHours15Plus === 'boolean') base.severance.weeklyHours15Plus = s.weeklyHours15Plus;
-    }
-    if (raw.holiday && typeof raw.holiday === 'object') {
-      const h = raw.holiday;
-      if (h.hourlyWage !== undefined) base.holiday.hourlyWage = sanitizeTextField(h.hourlyWage);
-      if (h.weeklyHours !== undefined) base.holiday.weeklyHours = sanitizeTextField(h.weeklyHours);
-      if (typeof h.fullAttendance === 'boolean') base.holiday.fullAttendance = h.fullAttendance;
-      if (h.actualWeeklyPay !== undefined) base.holiday.actualWeeklyPay = sanitizeTextField(h.actualWeeklyPay);
-    }
-    return base;
-  }
-
   function loadInitialState() {
     if (location.hash && location.hash.length > 1) {
       try {
         const params = new URLSearchParams(location.hash.slice(1));
-        const fromHash = clone(SAMPLE_STATE);
+        const fromHash = clone(calc.SAMPLE_STATE);
         let touched = false;
         const tab = params.get('tab');
         if (tab === 'severance' || tab === 'holiday') { fromHash.tab = tab; touched = true; }
-        if (params.has('start') && window.KrPayCalc.parseISODate(params.get('start')) !== null) {
+        if (params.has('start') && calc.parseISODate(params.get('start')) !== null) {
           fromHash.severance.startDate = params.get('start'); touched = true;
         }
-        if (params.has('end') && window.KrPayCalc.parseISODate(params.get('end')) !== null) {
+        if (params.has('end') && calc.parseISODate(params.get('end')) !== null) {
           fromHash.severance.endDate = params.get('end'); touched = true;
         }
         if (params.has('w3m')) { fromHash.severance.wage3m = sanitizeTextField(params.get('w3m')); touched = true; }
@@ -106,18 +48,17 @@
       } catch { /* ignore invalid hash */ }
     }
     try {
-      const saved = localStorage.getItem(STATE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return normalizeState(parsed);
-      }
+      const migrated = calc.migrateAndLoadState(storageAdapter);
+      return migrated.state || clone(calc.SAMPLE_STATE);
     } catch { /* corrupt or restricted storage: fall back safely */ }
-    return clone(SAMPLE_STATE);
+    return clone(calc.SAMPLE_STATE);
   }
 
   function saveState() {
+    state.schemaVersion = SCHEMA_VERSION;
+    state.revision = (Number.isInteger(state.revision) ? state.revision : 0) + 1;
     try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      calc.saveStateDualWrite(storageAdapter, state);
     } catch { /* ignore storage quota or private mode */ }
   }
 
@@ -180,9 +121,29 @@
     return Math.round(n).toLocaleString(currentLang() === 'ko' ? 'ko-KR' : 'en-US');
   }
 
+  function fmtDays(n) {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    return code === 'ko' ? `${fmtNum(n)}${t.unitDays}` : `${fmtNum(n)} ${t.unitDays}`;
+  }
+
   function fmtWon(n) {
     const lang = currentLang();
     return lang === 'ko' ? `${fmtNum(n)}원` : `₩${fmtNum(n)}`;
+  }
+
+  function updateLawReviewBanner() {
+    const banner = el('lawReviewNotice');
+    if (!banner) return;
+    const notice = calc.checkReviewDue();
+    const t = messages[currentLang()] || messages.en;
+    if (notice?.due) {
+      banner.textContent = t.lawReviewBanner;
+      banner.hidden = false;
+    } else {
+      banner.textContent = '';
+      banner.hidden = true;
+    }
   }
 
   function translate() {
@@ -199,14 +160,14 @@
       const key = node.dataset.text;
       if (t[key] !== undefined) node.textContent = t[key];
     }
-    const titleText = t.appTitle;
-    document.title = titleText;
+    document.title = t.appTitle;
     const fb = el('feedback');
     if (fb) {
       const ver = typeof RELEASE === 'string' ? RELEASE : '';
       const params = new URLSearchParams({ app: 'kr-severance-calc', v: ver, lang: code });
       fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
     }
+    updateLawReviewBanner();
     renderResult();
   }
 
@@ -226,6 +187,9 @@
   window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
   el('help').onclick = () => dialog.showModal();
+  el('mobileKpiStrip').onclick = () => {
+    el('resultCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // State binding
   let state = loadInitialState();
@@ -251,13 +215,18 @@
     el('holActualPaid').value = state.holiday.actualWeeklyPay;
   }
 
-  function addRow(list, label, value, tone = '') {
+  function addRow(list, label, value, tone = '', subValue = '') {
     const row = document.createElement('div');
     row.className = 'ledger-row' + (tone ? ' ' + tone : '');
     const dt = document.createElement('dt');
     dt.textContent = label;
     const dd = document.createElement('dd');
     dd.textContent = value;
+    if (subValue) {
+      const sub = document.createElement('small');
+      sub.textContent = subValue;
+      dd.append(sub);
+    }
     row.append(dt, dd);
     list.append(row);
   }
@@ -267,6 +236,38 @@
     b.className = 'badge ' + kind;
     b.textContent = text;
     container.append(b);
+  }
+
+  function setFieldError(inputId, errorId, message) {
+    const input = el(inputId);
+    const note = el(errorId);
+    if (!input || !note) return;
+    if (message) {
+      note.textContent = message;
+      note.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-errormessage', errorId);
+    } else {
+      note.textContent = '';
+      note.hidden = true;
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-errormessage');
+    }
+  }
+
+  function setOutputsRetracted(message, labelText) {
+    const amountEl = el('primaryAmount');
+    const mobileAmt = el('mobileKpiAmount');
+    const mobileLbl = el('mobileKpiLabel');
+    const msgEl = el('resultMessage');
+    amountEl.textContent = '—';
+    mobileAmt.textContent = '—';
+    mobileLbl.textContent = labelText;
+    msgEl.textContent = message;
+    msgEl.hidden = false;
+    el('copySummary').disabled = true;
+    el('shareLink').disabled = true;
+    lastCopyText = '';
   }
 
   let lastCopyText = '';
@@ -279,24 +280,33 @@
     const msgEl = el('resultMessage');
     const amountEl = el('primaryAmount');
     const labelEl = el('resultLabel');
+    const mobileAmt = el('mobileKpiAmount');
+    const mobileLbl = el('mobileKpiLabel');
 
     badges.replaceChildren();
     ledger.replaceChildren();
     msgEl.hidden = true;
     msgEl.textContent = '';
+    setFieldError('sevEnd', 'sevDateError', '');
+    setFieldError('holWage', 'holWageError', '');
+    setFieldError('holHours', 'holHoursError', '');
+    el('copySummary').disabled = false;
+    el('shareLink').disabled = false;
 
     if (state.tab === 'severance') {
       labelEl.textContent = t.sevResultLabel;
-      const res = window.KrPayCalc.calculateSeverance(state.severance);
+      mobileLbl.textContent = t.sevResultShort;
+      const res = calc.calculateSeverance(state.severance);
       if (!res.valid) {
-        amountEl.textContent = fmtWon(0);
-        msgEl.textContent = t.invalidDatesMsg;
-        msgEl.hidden = false;
-        lastCopyText = `${t.appTitle} — ${t.invalidDatesMsg}`;
+        const msg = res.reason === 'invalidDates' ? t.invalidDatesMsg : t.invalidInputMsg;
+        if (res.reason === 'invalidDates') setFieldError('sevEnd', 'sevDateError', msg);
+        setOutputsRetracted(msg, t.sevResultShort);
         return;
       }
 
-      amountEl.textContent = fmtWon(res.statutorySeverance);
+      const formatted = fmtWon(res.statutorySeverance);
+      amountEl.textContent = formatted;
+      mobileAmt.textContent = formatted;
       if (res.eligible) {
         addBadge(badges, t.statusEligible, 'pass');
       } else if (!res.eligibleByTenure && !res.eligibleByHours) {
@@ -310,8 +320,8 @@
         addBadge(badges, t.statusOrdinaryApplied, 'pass');
       }
 
-      addRow(ledger, t.rowServicePeriod, `${res.startDate} ~ ${res.lastWorkday} (${fmtNum(res.serviceDays)}${t.unitDays})`);
-      addRow(ledger, t.rowLookbackPeriod, `${res.lookbackStart} ~ ${res.lookbackEnd} (${res.lookbackDays}${t.unitDays})`);
+      addRow(ledger, t.rowServicePeriod, `${res.startDate} ~ ${res.lastWorkday}`, '', fmtDays(res.serviceDays));
+      addRow(ledger, t.rowLookbackPeriod, `${res.lookbackStart} ~ ${res.lookbackEnd}`, '', fmtDays(res.lookbackDays));
       addRow(ledger, t.rowWage3m, fmtWon(res.wage3m));
       addRow(ledger, t.rowProratedBonus, fmtWon(res.proratedBonus));
       addRow(ledger, t.rowProratedLeave, fmtWon(res.proratedLeave));
@@ -324,25 +334,30 @@
 
       lastCopyText = [
         `[${t.appTitle} · ${t.tabSeverance}]`,
-        `${t.sevResultLabel}: ${fmtWon(res.statutorySeverance)}`,
-        `${t.rowServicePeriod}: ${res.startDate} ~ ${res.lastWorkday} (${res.serviceDays}${t.unitDays})`,
-        `${t.rowLookbackPeriod}: ${res.lookbackStart} ~ ${res.lookbackEnd} (${res.lookbackDays}${t.unitDays})`,
+        `${t.sevResultLabel}: ${formatted}`,
+        `${t.rowServicePeriod}: ${res.startDate} ~ ${res.lastWorkday} (${fmtDays(res.serviceDays)})`,
+        `${t.rowLookbackPeriod}: ${res.lookbackStart} ~ ${res.lookbackEnd} (${fmtDays(res.lookbackDays)})`,
         `${t.rowTotal3m}: ${fmtWon(res.total3mCompensation)}`,
         `${t.rowAppliedDaily}: ${fmtWon(res.appliedDailyWage)}`,
         t.disclaimer
       ].join('\n');
     } else {
       labelEl.textContent = t.holResultLabel;
-      const res = window.KrPayCalc.auditHolidayPay(state.holiday);
+      mobileLbl.textContent = t.holResultShort;
+      const res = calc.auditHolidayPay(state.holiday);
       if (!res.valid) {
-        amountEl.textContent = fmtWon(0);
-        msgEl.textContent = t.missingHolMsg;
-        msgEl.hidden = false;
-        lastCopyText = `${t.appTitle} — ${t.missingHolMsg}`;
+        const isWageErr = res.errorField === 'hourlyWage';
+        const isHoursErr = res.errorField === 'weeklyHours';
+        const errMsg = isWageErr ? t.missingWageMsg : (isHoursErr ? t.missingHolMsg : t.invalidInputMsg);
+        if (isWageErr) setFieldError('holWage', 'holWageError', errMsg);
+        if (isHoursErr) setFieldError('holHours', 'holHoursError', errMsg);
+        setOutputsRetracted(errMsg, t.holResultShort);
         return;
       }
 
-      amountEl.textContent = fmtWon(res.statutoryWeeklyTotal);
+      const formatted = fmtWon(res.statutoryWeeklyTotal);
+      amountEl.textContent = formatted;
+      mobileAmt.textContent = formatted;
       if (res.auditStatus === 'eligible') addBadge(badges, t.statusHolEligible, 'pass');
       else if (res.auditStatus === 'under15h') addBadge(badges, t.statusHolUnder15, 'warn');
       else addBadge(badges, t.statusHolAbsent, 'warn');
@@ -377,7 +392,7 @@
 
       lastCopyText = [
         `[${t.appTitle} · ${t.tabHoliday}]`,
-        `${t.holResultLabel}: ${fmtWon(res.statutoryWeeklyTotal)}`,
+        `${t.holResultLabel}: ${formatted}`,
         `${t.rowBaseWeekly}: ${fmtWon(res.baseWeeklyPay)}`,
         `${t.rowHolidayHours}: ${res.holidayHours} ${t.unitHours}`,
         `${t.rowHolidayPay}: ${fmtWon(res.holidayPay)}`,
@@ -451,7 +466,7 @@
 
   el('applyMinWage').onclick = () => {
     userDirty = true;
-    state.holiday.hourlyWage = String(window.KrPayCalc.MIN_WAGE_2026);
+    state.holiday.hourlyWage = String(calc.MIN_WAGE_2026);
     el('holWage').value = state.holiday.hourlyWage;
     saveState();
     renderResult();
@@ -470,7 +485,7 @@
 
   el('loadSample').onclick = () => {
     const prevTab = state.tab;
-    state = clone(SAMPLE_STATE);
+    state = clone(calc.SAMPLE_STATE);
     state.tab = prevTab;
     userDirty = true;
     saveState();
@@ -483,7 +498,7 @@
     const t = messages[currentLang()] || messages.en;
     undoSnapshot = clone(state);
     const prevTab = state.tab;
-    state = clone(EMPTY_STATE);
+    state = clone(calc.EMPTY_STATE);
     state.tab = prevTab;
     userDirty = false;
     saveState();
@@ -504,9 +519,9 @@
   };
 
   async function writeClipboard(text) {
-    if (!navigator.clipboard?.writeText) return false;
+    if (!(navigator.clipboard?.writeText || typeof document.execCommand === 'function')) return false;
     try {
-      await navigator.clipboard.writeText(text);
+      await copyWithSelection(text);
       return true;
     } catch {
       return false;
@@ -514,12 +529,14 @@
   }
 
   el('copySummary').onclick = async () => {
+    if (!lastCopyText) return;
     const t = messages[currentLang()] || messages.en;
     const ok = await writeClipboard(lastCopyText);
     showToast(ok ? t.copied : t.copyFailed);
   };
 
   el('shareLink').onclick = async () => {
+    if (!lastCopyText) return;
     const t = messages[currentLang()] || messages.en;
     const url = buildShareUrl();
     const shareText = lastCopyText + '\n' + url;
@@ -549,3 +566,26 @@
   applyStateToInputs();
   translate();
 })();
+
+async function copyWithSelection(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch { /* Try the selected text below. */ }
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  try {
+    (document.querySelector('dialog:modal') || document.body).append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    focus?.focus({ preventScroll: true });
+  }
+}

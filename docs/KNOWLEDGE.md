@@ -36,4 +36,7 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（目前無）
+- `2027-01-01`｜`calculator-kit` 同位取代與 IEEE-754 半數捨入反例｜完成 `v003` A 軌換代（`calc.js` 改為 `calc-kit.js` + `calc-descriptor.js` 單引擎配接，零公式重複）。2,513 組三方對拍抓出舊版 `Math.round((19.9/40)*8*148025)` = `589,139.4999999999` 誤捨至 `589,139` 的真實浮點缺陷，已列獨立 Oracle `KR-HOL-IEEE754-HALF-TIE-FIX` 修正為精確 `589,140원`。
+- `2027-01-01`｜`date.tenure('1900-01-01', endDate)` 推導精確 3 個月回溯日曆天｜因 `calculator-kit` 目前 `$in` 不支援子欄位存取（如 `$in.endDate.month`），本案改以 `date.tenure('1900-01-01', '$in.endDate')` 反解 `(year, month, day)`，搭配純 BigInt 閏年判斷與 12 月份天數查詢表，在 DAG 深度 ≤ 21 內精確重現 `subtractMonthsUTC(endDate, 3)` 月底夾擠（89–92 天），零浮點、零外部程式。
+- `2027-01-01`｜`state.v1 → state.v2` 無損遷移與回退鏡像｜啟動時保留 `kr-severance-calc.state.v1` 唯讀遷移至 `state.v2`（遇損毀 JSON 或未來 `schemaVersion > 2` 原封保留不覆寫），每次寫入同步雙寫無損 `v1` 鏡像供安全回退；所有 `localStorage` 存取包於 `try/catch` 並只呼叫 `getItem/setItem/removeItem` 以符合 `tools/history.mjs` 封存隔離正規表達式與 `stability-lint --strict`。
+- `2027-01-01`｜待擴充事項｜`docs/LAW-SPEC.md` 尚未涵蓋 `주휴수당` 法條與 2027 年最低時薪查證（依憲法本輪嚴守 `2022-04-14..2026-12-31` 與 `reviewDue: 2027-01-01`，未順延覆核日）。
